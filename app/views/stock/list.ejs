@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <%
+    const poStatusMeta = {
+      Pending: ['pill--warning', 'Chờ duyệt'],
+      Approved: ['pill--info', 'Đã duyệt'],
+      Received: ['pill--success', 'Đã nhập kho'],
+      Cancelled: ['pill--danger', 'Đã huỷ'],
+    };
+  %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Kho hàng · <%= canManage ? 'Quản lý' : 'Thu ngân' %></span>
+        <h1 class="page-title">Kho nguyên liệu</h1>
+        <p class="page-subtitle">
+          <%= canManage
+              ? 'Theo dõi tồn kho, tạo phiếu nhập hàng và nhận hàng để cộng tồn kho.'
+              : 'Xem lượng nguyên liệu còn lại trong kho. Chỉ quản lý mới được nhập hàng.' %>
+        </p>
+      </div>
+      <% if (canManage) { %>
+        <div class="page-actions">
+          <a href="#restock" class="btn btn-primary">
+            <i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Tạo phiếu nhập
+          </a>
+        </div>
+      <% } %>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không tạo được phiếu nhập:</span>
+          <ul class="alert-list">
+            <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+
+    <section class="kpi-grid" aria-label="Tổng hợp kho">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Nguyên liệu</span>
+          <div class="kpi-value"><%= summary.total %></div>
+          <div class="kpi-meta"><%= summary.critical %> nguy hiểm · <%= summary.warning %> cảnh báo</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+      </article>
+
+      <article class="kpi kpi--danger">
+        <div class="kpi-body">
+          <span class="kpi-label">Dưới mức tối thiểu</span>
+          <div class="kpi-value"><%= summary.critical %></div>
+          <div class="kpi-meta">Cần nhập ngay</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-circle-exclamation"></i></span>
+      </article>
+
+      <% if (canManage) { %>
+        <article class="kpi kpi--success">
+          <div class="kpi-body">
+            <span class="kpi-label">Giá trị tồn kho</span>
+            <div class="kpi-value"><%= formatVND(summary.stockValue) %></div>
+            <div class="kpi-meta">Theo đơn giá nhập gần nhất</div>
+          </div>
+          <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-coins"></i></span>
+        </article>
+
+        <article class="kpi kpi--warning">
+          <div class="kpi-body">
+            <span class="kpi-label">Phiếu nhập chờ nhận</span>
+            <div class="kpi-value"><%= summary.pendingPOs %></div>
+            <div class="kpi-meta">Chưa cộng vào tồn kho</div>
+          </div>
+          <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-truck-fast"></i></span>
+        </article>
+      <% } %>
+    </section>
+
+    <%
+      const categoryMeta = {
+        'Nguyên liệu đồ ăn': { icon: 'fa-drumstick-bite', tone: 'food' },
+        'Nguyên liệu nước': { icon: 'fa-mug-hot', tone: 'drink' },
+        'Gia vị & phụ liệu': { icon: 'fa-mortar-pestle', tone: 'spice' },
+      };
+      const categoryOrder = ['Nguyên liệu đồ ăn', 'Nguyên liệu nước', 'Gia vị & phụ liệu'];
+      const stockGroups = new Map();
+      ingredients.forEach(i => {
+        const cat = i.Category || 'Khác';
+        if (!stockGroups.has(cat)) stockGroups.set(cat, []);
+        stockGroups.get(cat).push(i);
+      });
+      const sortedGroups = [...stockGroups.entries()].sort((a, b) => {
+        const ia = categoryOrder.indexOf(a[0]);
+        const ib = categoryOrder.indexOf(b[0]);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+    %>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Tồn kho theo loại nguyên liệu</h2>
+        <a class="panel-note" href="/stock<%= lowOnly ? '' : '?low=1' %>">
+          <%= lowOnly ? 'Xem tất cả nguyên liệu' : 'Chỉ xem nguyên liệu cần nhập' %>
+        </a>
+      </div>
+
+      <% if (ingredients.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+          <span class="empty-title">Không có nguyên liệu nào</span>
+          <span class="empty-text">Thử bỏ bộ lọc để xem toàn bộ kho.</span>
+        </div>
+      <% } else { %>
+        <div class="stock-groups">
+          <% sortedGroups.forEach(([cat, list]) => { %>
+            <% const meta = categoryMeta[cat] || { icon: 'fa-box', tone: 'other' }; %>
+            <% const criticalCount = list.filter(x => x.StockStatus === 'CRITICAL').length; %>
+            <section class="stock-group" aria-label="<%= cat %>">
+              <div class="stock-group-head">
+                <div class="stock-group-title">
+                  <i class="fa-solid <%= meta.icon %>" aria-hidden="true"></i>
+                  <%= cat %>
+                </div>
+                <div class="stock-group-meta">
+                  <%= list.length %> loại<% if (criticalCount > 0) { %> · <strong style="color: var(--danger);"><%= criticalCount %> cần nhập</strong><% } %>
+                </div>
+              </div>
+              <div class="stock-orbs">
+                <% list.forEach(i => { %>
+                  <%
+                    const stock = Number(i.StockQuantity) || 0;
+                    const max = Number(i.MaxStockLevel) || Math.max(Number(i.MinStockLevel) * 2, stock, 1);
+                    const pct = Math.max(0, Math.min(100, Math.round(stock / max * 100)));
+                    const stateClass = i.StockStatus === 'CRITICAL' ? 'is-critical' : (i.StockStatus === 'WARNING' ? 'is-warning' : 'is-ok');
+                    const stateLabel = i.StockStatus === 'CRITICAL' ? 'Cần nhập' : (i.StockStatus === 'WARNING' ? 'Sắp hết' : 'Đủ dùng');
+                  %>
+                  <article class="stock-orb <%= stateClass %>" style="--pct: <%= pct %>;"
+                           title="<%= i.IngredientName %> · tồn <%= stock %> / <%= max %> <%= i.Unit %> · <%= i.SupplierName %>">
+                    <div class="stock-orb-inner">
+                      <span class="stock-orb-cat"><%= cat.replace('Nguyên liệu ', '') %></span>
+                      <span class="stock-orb-name"><%= i.IngredientName %></span>
+                      <span class="stock-orb-qty"><b><%= stock.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) %></b> / <%= max.toLocaleString('vi-VN', { maximumFractionDigits: 0 }) %> <%= i.Unit %></span>
+                      <span class="stock-orb-state"><%= stateLabel %></span>
+                    </div>
+                  </article>
+                <% }) %>
+              </div>
+            </section>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <% if (canManage) { %>
+      <section class="panel" id="restock">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Tạo phiếu nhập hàng</h2>
+          <span class="panel-note">Phiếu ở trạng thái “Chờ duyệt”; nhận hàng mới cộng tồn kho</span>
+        </div>
+
+        <form method="POST" action="/stock/restock" data-guard>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="form-label" for="SupplierID">Nhà cung cấp</label>
+                <select name="SupplierID" id="SupplierID" class="form-select" required>
+                  <option value="">— Chọn nhà cung cấp —</option>
+                  <% suppliers.forEach(s => { %>
+                    <option value="<%= s.SupplierID %>"><%= s.SupplierName %> · <%= s.Phone %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="form-label" for="ExpectedDate">Ngày dự kiến nhận</label>
+                <input type="date" name="ExpectedDate" id="ExpectedDate" class="form-control">
+              </div>
+
+              <div class="field">
+                <label class="form-label" for="Note">Ghi chú phiếu</label>
+                <input type="text" name="Note" id="Note" class="form-control" maxlength="255"
+                       placeholder="vd: Hàng cà phê tháng 12">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact" id="restockLines">
+              <thead>
+                <tr>
+                  <th scope="col">Nguyên liệu</th>
+                  <th scope="col" style="width: 140px;">Số lượng</th>
+                  <th scope="col" style="width: 160px;">Đơn giá (₫)</th>
+                  <th scope="col" class="col-actions"></th>
+                </tr>
+              </thead>
+              <tbody id="restockLinesBody">
+                <tr class="restock-line">
+                  <td>
+                    <select name="Lines[0][IngredientID]" class="form-select form-select-sm" aria-label="Nguyên liệu" required>
+                      <option value="">— Chọn nguyên liệu —</option>
+                      <% ingredients.forEach(i => { %>
+                        <option value="<%= i.IngredientID %>" data-cost="<%= i.UnitCost %>">
+                          <%= i.IngredientName %> (<%= i.Unit %>) · tồn <%= i.StockQuantity %>
+                        </option>
+                      <% }) %>
+                    </select>
+                  </td>
+                  <td>
+                    <input type="number" name="Lines[0][Quantity]" class="form-control form-control-sm"
+                           min="0.01" step="0.01" placeholder="0" aria-label="Số lượng" required>
+                  </td>
+                  <td>
+                    <input type="number" name="Lines[0][UnitCost]" class="form-control form-control-sm cost-input"
+                           min="0" step="1000" placeholder="0" aria-label="Đơn giá" required>
+                  </td>
+                  <td class="col-actions">
+                    <button type="button" class="btn btn-icon is-danger" onclick="removeRestockRow(this)" aria-label="Xoá dòng">
+                      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="panel-foot" style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addRestockRow()">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dòng
+            </button>
+            <span class="muted" style="font-size: 12.5px;">Tổng tiền được tính tự động từ số lượng × đơn giá.</span>
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> Tạo phiếu nhập
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Phiếu nhập hàng</h2>
+          <span class="panel-note">Nhận hàng để cộng số lượng vào tồn kho</span>
+        </div>
+
+        <% if (purchaseOrders.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-truck"></i></span>
+            <span class="empty-title">Chưa có phiếu nhập nào</span>
+            <span class="empty-text">Tạo phiếu nhập đầu tiên ở phần phía trên.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table">
+              <caption class="visually-hidden">Danh sách phiếu nhập hàng</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mã phiếu</th>
+                  <th scope="col">Nhà cung cấp</th>
+                  <th scope="col">Ngày đặt</th>
+                  <th scope="col">Dự kiến</th>
+                  <th scope="col" class="num">Mặt hàng</th>
+                  <th scope="col" class="num">Tổng tiền</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col" class="col-actions">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% purchaseOrders.forEach(po => { const sm = poStatusMeta[po.Status] || ['', po.Status]; %>
+                  <tr class="po-row">
+                    <td><code><%= po.POCode %></code></td>
+                    <td class="row-strong"><%= po.SupplierName %></td>
+                    <td class="muted nowrap"><%= formatDateOnly(po.OrderDate) %></td>
+                    <td class="muted nowrap"><%= formatDateOnly(po.ExpectedDate) %></td>
+                    <td class="num">
+                      <span class="po-line-count"><%= po.LineCount %> loại</span>
+                      <% if (po.Lines && po.Lines.length) { %>
+                        <div class="po-items">
+                          <% po.Lines.slice(0, 4).forEach(line => { %>
+                            <span class="po-item">
+                              <%= line.IngredientName %>
+                              <b><%= line.QuantityOrdered.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) %></b>
+                              <%= line.Unit %>
+                            </span>
+                          <% }) %>
+                          <% if (po.Lines.length > 4) { %>
+                            <span class="po-item po-item--more">+<%= po.Lines.length - 4 %> loại khác</span>
+                          <% } %>
+                        </div>
+                      <% } else { %>
+                        <div class="muted" style="font-size: 11.5px;">Chưa có dòng nguyên liệu</div>
+                      <% } %>
+                    </td>
+                    <td class="num strong"><%= formatVND(po.TotalAmount) %></td>
+                    <td><span class="pill pill--dot <%= sm[0] %>"><%= sm[1] %></span></td>
+                    <td class="col-actions">
+                      <% if (po.Status === 'Pending' || po.Status === 'Approved') { %>
+                        <form method="POST" action="/stock/po/<%= po.POID %>/receive"
+                              data-confirm="Nhận hàng cho phiếu <%= po.POCode %>? Tồn kho sẽ được cộng thêm.">
+                          <button type="submit" class="btn btn-xs btn-primary">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i> Nhận hàng
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <span class="muted" style="font-size: 12.5px;">
+                          <%= po.ReceivedDate ? formatDate(po.ReceivedDate) : '—' %>
+                        </span>
+                      <% } %>
+                    </td>
+                  </tr>
+                  <tr class="po-detail-row">
+                    <td colspan="8">
+                      <details class="po-detail">
+                        <summary>
+                          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                          Chi tiết hàng nhập — <%= po.LineCount %> nguyên liệu · tổng <%= po.TotalQuantity.toLocaleString('vi-VN') %> đơn vị
+                        </summary>
+                        <div class="table-wrap is-plain" style="margin-top: 10px;">
+                          <table class="data-table is-compact po-lines">
+                            <thead>
+                              <tr>
+                                <th scope="col">Nguyên liệu</th>
+                                <th scope="col" class="num">Số lượng nhập</th>
+                                <th scope="col">Đơn vị</th>
+                                <th scope="col" class="num">Đơn giá</th>
+                                <th scope="col" class="num">Thành tiền</th>
+                                <th scope="col" class="num">Tồn kho hiện tại</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <% (po.Lines || []).forEach(line => { %>
+                                <tr>
+                                  <td class="row-strong"><%= line.IngredientName %></td>
+                                  <td class="num"><%= line.QuantityOrdered.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) %></td>
+                                  <td class="muted"><%= line.Unit %></td>
+                                  <td class="num"><%= formatVND(line.UnitCost) %></td>
+                                  <td class="num strong"><%= formatVND(line.SubTotal) %></td>
+                                  <td class="num muted"><%= line.StockQuantity.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) %> <%= line.Unit %></td>
+                                </tr>
+                              <% }) %>
+                              <% if (!po.Lines || po.Lines.length === 0) { %>
+                                <tr><td colspan="6" class="muted">Phiếu chưa có dòng nguyên liệu.</td></tr>
+                              <% } %>
+                            </tbody>
+                          </table>
+                        </div>
+                        <p class="muted" style="font-size: 11.5px; margin: 8px 0 0;">
+                          <% if (po.Status === 'Received') { %>
+                            Phiếu đã nhập kho ngày <%= formatDate(po.ReceivedDate) %> — số lượng trên đã được cộng vào tồn kho.
+                          <% } else if (po.Status === 'Cancelled') { %>
+                            Phiếu đã huỷ — không cộng tồn kho.
+                          <% } else { %>
+                            Phiếu chưa nhận — bấm “Nhận hàng” để cộng số lượng vào tồn kho.
+                          <% } %>
+                        </p>
+                      </details>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+
+      <script>
+        var restockIndex = 1;
+
+        function addRestockRow() {
+          var tbody = document.getElementById('restockLinesBody');
+          var row = tbody.querySelector('.restock-line').cloneNode(true);
+          row.querySelectorAll('select, input').forEach(function (el) {
+            el.name = el.name.replace(/\[\d+\]/, '[' + restockIndex + ']');
+            if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            else el.value = '';
+          });
+          tbody.appendChild(row);
+          restockIndex++;
+        }
+
+        function removeRestockRow(btn) {
+          var tbody = document.getElementById('restockLinesBody');
+          if (tbody.querySelectorAll('.restock-line').length <= 1) {
+            alert('Phiếu nhập phải có ít nhất 1 dòng.');
+            return;
+          }
+          btn.closest('tr').remove();
+        }
+
+        document.addEventListener('change', function (event) {
+          if (!event.target.matches('#restockLinesBody select')) return;
+          var row = event.target.closest('tr');
+          var opt = event.target.options[event.target.selectedIndex];
+          var cost = opt ? opt.getAttribute('data-cost') : null;
+          var costInput = row.querySelector('.cost-input');
+          if (cost && costInput && !costInput.value) costInput.value = Math.round(Number(cost));
+        });
+      </script>
+    <% } %>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

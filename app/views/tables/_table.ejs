@@ -1,0 +1,39 @@
+<%
+  const statusMeta = {
+    Occupied:    { label: 'In Used',     slug: 'occupied',    icon: 'fa-user-group' },
+    Available:   { label: 'Free Slot',   slug: 'available',   icon: 'fa-door-open' },
+    Reserved:    { label: 'Reserved',    slug: 'reserved',    icon: 'fa-calendar-check' },
+    Maintenance: { label: 'Maintenance', slug: 'maintenance', icon: 'fa-screwdriver-wrench' },
+  }[t.DisplayStatus] || { label: t.DisplayStatus, slug: 'available', icon: 'fa-chair' };
+  const cap = Number(t.Capacity) || 1;
+%>
+<button type="button"
+        class="rt-table is-<%= statusMeta.slug %>"
+        data-table-open="<%= t.TableID %>"
+        aria-label="Bàn <%= t.TableNumber %>, <%= t.Capacity %> chỗ, <%= statusMeta.label %>. Bấm để xem chi tiết.">
+  <span class="rt-chairs" aria-hidden="true">
+    <% for (let i = 0; i < cap; i++) { %>
+      <i style="--i: <%= i %>; --n: <%= cap %>;"></i>
+    <% } %>
+  </span>
+
+  <span class="rt-disc">
+    <span class="rt-name"><%= t.TableNumber %></span>
+    <span class="rt-cap"><%= t.Capacity %> chỗ</span>
+  </span>
+
+  <span class="rt-badge">
+    <i class="fa-solid <%= statusMeta.icon %>" aria-hidden="true"></i> <%= statusMeta.label %>
+  </span>
+
+  <% if (t.PendingLines > 0) { %>
+    <span class="rt-drink" title="<%= t.PendingLines %> món chưa được phục vụ">
+      <i class="fa-solid fa-martini-glass-citrus" aria-hidden="true"></i>
+      <b><%= t.PendingLines %></b>
+    </span>
+  <% } %>
+
+  <% if (t.DisplayStatus === 'Reserved' && t.BookingName) { %>
+    <span class="rt-booked"><i class="fa-solid fa-user" aria-hidden="true"></i> <%= t.BookingName %></span>
+  <% } %>
+</button>

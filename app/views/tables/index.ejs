@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Không gian · Sơ đồ bàn</span>
+        <h1 class="page-title">Sơ đồ bàn theo khu vực</h1>
+        <p class="page-subtitle">
+          Bấm vào từng bàn để xem khách đang dùng hoặc thông tin đặt trước. Mỗi khu vực có một
+          không gian riêng: chỉ Main Hall có sân khấu, các khu còn lại có sân vườn, piano, quầy bar…
+        </p>
+      </div>
+      <div class="page-actions">
+        <% if (currentUser.role === 'Cashier') { %>
+          <a href="/orders/create" class="btn btn-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+          </a>
+        <% } %>
+        <% if (isManager) { %>
+          <button type="button" class="btn btn-primary" data-open-add-table>
+            <i class="fa-solid fa-chair" aria-hidden="true"></i> Thêm bàn
+          </button>
+        <% } %>
+        <a href="/orders" class="btn btn-ghost">
+          <i class="fa-solid fa-receipt" aria-hidden="true"></i> Danh sách đơn
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Tình hình bàn">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Tổng số bàn</span>
+          <div class="kpi-value"><%= totals.tables %></div>
+          <div class="kpi-meta"><%= totals.seats %> chỗ · <%= totals.zones %> khu vực</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-chair"></i></span>
+      </article>
+
+      <article class="kpi kpi--brand">
+        <div class="kpi-body">
+          <span class="kpi-label">Bàn đang sử dụng</span>
+          <div class="kpi-value"><%= totals.occupied %></div>
+          <div class="kpi-meta">Có khách / đang có đơn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+      </article>
+
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Bàn trống</span>
+          <div class="kpi-value"><%= totals.available %></div>
+          <div class="kpi-meta"><%= totals.reserved %> đặt trước · <%= totals.maintenance %> bảo trì</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-door-open"></i></span>
+      </article>
+
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Món chưa phục vụ</span>
+          <div class="kpi-value"><%= totals.waiting %></div>
+          <div class="kpi-meta">Rải trên các bàn còn ly nước</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-martini-glass-citrus"></i></span>
+      </article>
+    </section>
+
+    <div class="legend" aria-label="Chú thích sơ đồ bàn">
+      <span class="legend-swatch is-occupied"></span> <span>In Used</span>
+      <span class="legend-swatch is-available"></span> <span>Free Slot</span>
+      <span class="legend-swatch is-reserved"></span> <span>Reserved</span>
+      <span class="legend-swatch is-maintenance"></span> <span>Maintenance</span>
+      <span class="legend-note">
+        <i class="fa-solid fa-martini-glass-citrus" aria-hidden="true"></i>
+        Ly nước = bàn còn món chưa được phục vụ, số trên ly là số món đang chờ.
+      </span>
+    </div>
+
+    <div class="zone-tabs" role="tablist" aria-label="Lọc sơ đồ theo khu vực">
+      <% zones.forEach((z, idx) => { %>
+        <button type="button"
+                role="tab"
+                class="zone-tab <%= z.ZoneID === activeZoneId ? 'is-active' : '' %>"
+                id="zone-tab-<%= z.ZoneID %>"
+                aria-controls="zone-panel-<%= z.ZoneID %>"
+                aria-selected="<%= z.ZoneID === activeZoneId ? 'true' : 'false' %>"
+                data-zone-tab="<%= z.ZoneID %>">
+          <span class="zone-tab-name">
+            <i class="fa-solid <%= z.Layout === 'stage' ? 'fa-masks-theater' : z.Layout === 'garden' ? 'fa-seedling' : z.Layout === 'vip' ? 'fa-crown' : z.Layout === 'terrace' ? 'fa-umbrella-beach' : z.Layout === 'bar' ? 'fa-martini-glass' : 'fa-map-location-dot' %>" aria-hidden="true"></i>
+            <%= z.ZoneName %>
+          </span>
+          <span class="zone-tab-meta"><%= z.Tables.length %> bàn · <%= z.Stats.seats %> chỗ</span>
+          <span class="zone-tab-stats">
+            <span class="dot dot--occupied"><%= z.Stats.occupied %></span>
+            <span class="dot dot--available"><%= z.Stats.available %></span>
+            <span class="dot dot--reserved"><%= z.Stats.reserved %></span>
+          </span>
+        </button>
+      <% }) %>
+    </div>
+
+    <% zones.forEach(z => { %>
+      <section class="panel floorplan-panel zone-panel <%= z.ZoneID === activeZoneId ? 'is-active' : '' %>"
+               id="zone-panel-<%= z.ZoneID %>"
+               role="tabpanel"
+               aria-labelledby="zone-tab-<%= z.ZoneID %>"
+               data-zone-panel="<%= z.ZoneID %>"
+               <%= z.ZoneID === activeZoneId ? '' : 'hidden' %>>
+        <div class="panel-head">
+          <h2 class="panel-title">
+            <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> <%= z.ZoneName %>
+          </h2>
+          <span class="panel-note">
+            <%= z.Tables.length %> bàn · <%= z.Stats.seats %> chỗ ·
+            <%= z.Stats.occupied %> In Used · <%= z.Stats.available %> Free Slot ·
+            <%= z.Stats.reserved %> Reserved<% if (z.Stats.maintenance > 0) { %> · <%= z.Stats.maintenance %> bảo trì<% } %>
+          </span>
+        </div>
+        <div class="panel-body">
+          <% if (z.Tables.length === 0) { %>
+            <div class="empty">
+              <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-chair"></i></span>
+              <span class="empty-title">Khu vực chưa có bàn</span>
+              <span class="empty-text">Thêm bàn đầu tiên cho khu vực này để bắt đầu xếp chỗ.</span>
+              <% if (isManager) { %>
+                <button type="button" class="btn btn-primary btn-sm" data-open-add-table data-zone-id="<%= z.ZoneID %>">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bàn
+                </button>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="scene scene--<%= z.Layout %>">
+              <div class="scene-props" aria-hidden="true">
+                <% if (z.Layout === 'stage') { %>
+                  <div class="prop prop--stage">SÂN KHẤU</div>
+                  <div class="prop prop--beam prop--beam-l"></div>
+                  <div class="prop prop--beam prop--beam-r"></div>
+                  <div class="prop prop--aisle"><span>LỐI ĐI</span></div>
+                <% } else if (z.Layout === 'garden') { %>
+                  <div class="prop prop--pergola"><i class="fa-solid fa-lightbulb"></i> KHU VƯỜN NGOÀI TRỜI</div>
+                  <div class="prop prop--fountain"><i class="fa-solid fa-water"></i></div>
+                  <div class="prop prop--tree prop--tree-l"><i class="fa-solid fa-tree"></i></div>
+                  <div class="prop prop--tree prop--tree-r"><i class="fa-solid fa-tree"></i></div>
+                  <div class="prop prop--planter prop--planter-l"></div>
+                  <div class="prop prop--planter prop--planter-r"></div>
+                <% } else if (z.Layout === 'vip') { %>
+                  <div class="prop prop--vip"><i class="fa-solid fa-crown"></i> PHÒNG VIP</div>
+                  <div class="prop prop--piano"><i class="fa-solid fa-music"></i> PIANO</div>
+                  <div class="prop prop--lounge"><i class="fa-solid fa-couch"></i></div>
+                  <div class="prop prop--curtain prop--curtain-l"></div>
+                  <div class="prop prop--curtain prop--curtain-r"></div>
+                <% } else if (z.Layout === 'terrace') { %>
+                  <div class="prop prop--terrace"><i class="fa-solid fa-city"></i> SÂN THƯỢNG</div>
+                  <div class="prop prop--bar"><i class="fa-solid fa-martini-glass"></i> QUẦY BAR</div>
+                  <div class="prop prop--umbrella"><i class="fa-solid fa-umbrella-beach"></i></div>
+                  <div class="prop prop--string-lights"></div>
+                <% } else if (z.Layout === 'bar') { %>
+                  <div class="prop prop--barcounter"><i class="fa-solid fa-mug-hot"></i> QUẦY BAR</div>
+                  <div class="prop prop--shelf prop--shelf-l"><i class="fa-solid fa-wine-bottle"></i></div>
+                  <div class="prop prop--shelf prop--shelf-r"><i class="fa-solid fa-mug-saucer"></i></div>
+                  <div class="prop prop--stools"><i class="fa-solid fa-chair"></i><i class="fa-solid fa-chair"></i><i class="fa-solid fa-chair"></i></div>
+                <% } else { %>
+                  <div class="prop prop--generic">KHU VỰC</div>
+                <% } %>
+              </div>
+
+              <div class="scene-tables">
+                <% z.Tables.forEach(t => { %>
+                  <%- include('_table', { t }) %>
+                <% }) %>
+              </div>
+
+              <div class="scene-foot">
+                <span class="scene-exit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> EXIT</span>
+                <span class="scene-exit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> EXIT</span>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    <% }) %>
+  </main>
+
+  <!-- ===================== Modal chi tiết bàn ===================== -->
+  <dialog class="modal-sheet" id="tableModal" aria-labelledby="tableModalTitle">
+    <div class="modal-sheet-head">
+      <div>
+        <span class="modal-eyebrow">Chi tiết bàn</span>
+        <h2 id="tableModalTitle" class="modal-title">Bàn</h2>
+        <p class="modal-sub" id="tableModalSub"></p>
+      </div>
+      <button type="button" class="modal-close" data-close-dialog aria-label="Đóng">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-sheet-body" id="tableModalBody"></div>
+    <div class="modal-sheet-foot" id="tableModalFoot"></div>
+  </dialog>
+
+  <!-- ===================== Modal đặt bàn ===================== -->
+  <dialog class="modal-sheet" id="bookModal" aria-labelledby="bookModalTitle">
+    <form method="POST" id="bookForm" action="/tables/0/book">
+      <div class="modal-sheet-head">
+        <div>
+          <span class="modal-eyebrow">Đặt trước</span>
+          <h2 id="bookModalTitle" class="modal-title">Đặt bàn</h2>
+          <p class="modal-sub" id="bookModalSub"></p>
+        </div>
+        <button type="button" class="modal-close" data-close-dialog aria-label="Đóng">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-sheet-body">
+        <div class="form-grid">
+          <div class="field">
+            <label class="form-label" for="BookingName">Tên khách</label>
+            <input class="form-control" type="text" id="BookingName" name="BookingName" maxlength="100" required placeholder="vd: Chị Thu Trang">
+          </div>
+          <div class="field">
+            <label class="form-label" for="BookingPhone">Số điện thoại</label>
+            <input class="form-control" type="tel" id="BookingPhone" name="BookingPhone" maxlength="15" placeholder="vd: 0912 345 678">
+          </div>
+          <div class="field">
+            <label class="form-label" for="BookingAt">Giờ đặt bàn</label>
+            <input class="form-control" type="datetime-local" id="BookingAt" name="BookingAt" required>
+          </div>
+          <div class="field">
+            <label class="form-label" for="BookingGuests">Số khách</label>
+            <input class="form-control" type="number" id="BookingGuests" name="BookingGuests" min="1" max="20" required>
+            <span class="hint">Không vượt quá số ghế của bàn. Nếu đông hơn, hệ thống sẽ từ chối và đề nghị đổi bàn lớn hơn.</span>
+          </div>
+          <div class="field field--full">
+            <label class="form-label" for="BookingNote">Ghi chú</label>
+            <input class="form-control" type="text" id="BookingNote" name="BookingNote" maxlength="255" placeholder="vd: tiệc sinh nhật, cần ghế em bé…">
+          </div>
+        </div>
+      </div>
+      <div class="modal-sheet-foot">
+        <button type="button" class="btn btn-ghost" data-close-dialog>Huỷ</button>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Xác nhận đặt bàn
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===================== Modal thêm bàn ===================== -->
+  <% if (isManager) { %>
+    <dialog class="modal-sheet" id="addTableModal" aria-labelledby="addTableTitle">
+      <form method="POST" action="/tables">
+        <div class="modal-sheet-head">
+          <div>
+            <span class="modal-eyebrow">Bổ sung chỗ ngồi</span>
+            <h2 id="addTableTitle" class="modal-title">Thêm bàn mới</h2>
+            <p class="modal-sub">Bàn mới thuộc khu vực đã chọn và ở trạng thái trống.</p>
+          </div>
+          <button type="button" class="modal-close" data-close-dialog aria-label="Đóng">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="modal-sheet-body">
+          <div class="form-grid">
+            <div class="field">
+              <label class="form-label" for="AddZoneID">Khu vực</label>
+              <select class="form-select" id="AddZoneID" name="ZoneID" required>
+                <% zones.forEach(z => { %>
+                  <option value="<%= z.ZoneID %>"><%= z.ZoneName %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="field">
+              <label class="form-label" for="AddCapacity">Số ghế</label>
+              <input class="form-control" type="number" id="AddCapacity" name="Capacity" min="1" max="20" value="4" required>
+            </div>
+            <div class="field field--full">
+              <label class="form-label" for="AddTableNumber">Mã bàn (để trống để tự sinh)</label>
+              <input class="form-control" type="text" id="AddTableNumber" name="TableNumber" maxlength="10" placeholder="vd: T13">
+              <span class="hint">Hệ thống tự đánh số theo tiền tố của khu vực nếu bỏ trống.</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-sheet-foot">
+          <button type="button" class="btn btn-ghost" data-close-dialog>Huỷ</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bàn
+          </button>
+        </div>
+      </form>
+    </dialog>
+  <% } %>
+
+  <script type="application/json" id="floor-data"><%- JSON.stringify(zones).replace(/</g, '\\u003c') %></script>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var zones = [];
+      try { zones = JSON.parse(document.getElementById('floor-data').textContent); } catch (e) { zones = []; }
+
+      var tableById = {};
+      zones.forEach(function (zone) {
+        zone.Tables.forEach(function (t) {
+          t.ZoneName = zone.ZoneName;
+          t.Layout = zone.Layout;
+          tableById[String(t.TableID)] = t;
+        });
+      });
+
+      var canManage = <%= canManageTables ? 'true' : 'false' %>;
+      var isManager = <%= isManager ? 'true' : 'false' %>;
+
+      /* ---------- Zone tabs ---------- */
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-zone-tab]'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('[data-zone-panel]'));
+
+      function activateZone(id) {
+        tabs.forEach(function (tab) {
+          var on = tab.getAttribute('data-zone-tab') === String(id);
+          tab.classList.toggle('is-active', on);
+          tab.setAttribute('aria-selected', on ? 'true' : 'false');
+          tab.tabIndex = on ? 0 : -1;
+        });
+        panels.forEach(function (panel) {
+          var on = panel.getAttribute('data-zone-panel') === String(id);
+          panel.classList.toggle('is-active', on);
+          if (on) panel.removeAttribute('hidden');
+          else panel.setAttribute('hidden', '');
+        });
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var id = tab.getAttribute('data-zone-tab');
+          activateZone(id);
+          if (history.replaceState) history.replaceState(null, '', '#zone-' + id);
+        });
+        tab.addEventListener('keydown', function (event) {
+          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+          var idx = tabs.indexOf(tab);
+          var next = tabs[(idx + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          next.focus();
+          next.click();
+        });
+      });
+
+      var hash = (location.hash || '').match(/^#zone-(\d+)$/);
+      if (hash) activateZone(hash[1]);
+
+      /* ---------- Helpers ---------- */
+      function money(n) {
+        return new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' ₫';
+      }
+      function timeLabel(value) {
+        if (!value) return '—';
+        var d = new Date(value);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+      function row(label, value, icon) {
+        var wrap = el('div', 'info-row');
+        var key = el('span', 'info-key');
+        if (icon) {
+          var i = el('i', 'fa-solid ' + icon);
+          i.setAttribute('aria-hidden', 'true');
+          key.appendChild(i);
+          key.appendChild(document.createTextNode(' '));
+        }
+        key.appendChild(document.createTextNode(label));
+        wrap.appendChild(key);
+        var val = el('span', 'info-val');
+        if (value instanceof Node) val.appendChild(value);
+        else val.textContent = value;
+        wrap.appendChild(val);
+        return wrap;
+      }
+
+      var statusMeta = {
+        Occupied: ['In Used', 'is-occupied', 'fa-user-group'],
+        Available: ['Free Slot', 'is-available', 'fa-door-open'],
+        Reserved: ['Reserved', 'is-reserved', 'fa-calendar-check'],
+        Maintenance: ['Maintenance', 'is-maintenance', 'fa-screwdriver-wrench']
+      };
+
+      var tableModal = document.getElementById('tableModal');
+      var bookModal = document.getElementById('bookModal');
+      var addTableModal = document.getElementById('addTableModal');
+      var bookForm = document.getElementById('bookForm');
+
+      // Chặn đặt quá số ghế ngay trên trình duyệt (server vẫn kiểm lại)
+      if (bookForm) {
+        bookForm.addEventListener('submit', function (event) {
+          var guestsInput = document.getElementById('BookingGuests');
+          var max = Number(guestsInput.max) || 20;
+          if (Number(guestsInput.value) > max) {
+            event.preventDefault();
+            window.alert('Quá nhiều khách hàng, vui lòng đổi sang bàn khác nhiều chỗ ngồi hơn');
+            guestsInput.focus();
+          }
+        });
+      }
+
+      function openDialog(dialog) {
+        if (!dialog) return;
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+      function closeDialog(dialog) {
+        if (!dialog) return;
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      }
+
+      document.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeDialog(btn.closest('dialog'));
+        });
+      });
+
+      document.querySelectorAll('dialog').forEach(function (dialog) {
+        dialog.addEventListener('click', function (event) {
+          if (event.target === dialog) closeDialog(dialog);
+        });
+      });
+
+      function openTable(id) {
+        var t = tableById[String(id)];
+        if (!t || !tableModal) return;
+        var meta = statusMeta[t.DisplayStatus] || [t.DisplayStatus, 'is-available', 'fa-chair'];
+
+        document.getElementById('tableModalTitle').textContent = 'Bàn ' + t.TableNumber;
+        document.getElementById('tableModalSub').textContent = t.ZoneName + ' · ' + t.Capacity + ' chỗ ngồi';
+
+        var body = document.getElementById('tableModalBody');
+        body.innerHTML = '';
+
+        var badgeWrap = el('div', 'modal-status');
+        var badge = el('span', 'status-badge ' + meta[1]);
+        var icon = el('i', 'fa-solid ' + meta[2]);
+        icon.setAttribute('aria-hidden', 'true');
+        badge.appendChild(icon);
+        badge.appendChild(document.createTextNode(' ' + meta[0]));
+        badgeWrap.appendChild(badge);
+        if (t.PendingLines > 0) {
+          var pending = el('span', 'status-badge is-pending');
+          pending.textContent = '🍸 ' + t.PendingLines + ' món chờ phục vụ';
+          badgeWrap.appendChild(pending);
+        }
+        body.appendChild(badgeWrap);
+
+        var grid = el('div', 'info-grid');
+        grid.appendChild(row('Sức chứa', t.Capacity + ' ghế', 'fa-chair'));
+
+        if (t.DisplayStatus === 'Occupied') {
+          grid.appendChild(row('Mã đơn', '#' + (t.OrderNo || t.ActiveOrderID), 'fa-receipt'));
+          grid.appendChild(row('Khách hàng', t.CustomerName || 'Khách lẻ', 'fa-user'));
+          grid.appendChild(row('Điện thoại', t.CustomerPhone || '—', 'fa-phone'));
+          grid.appendChild(row('Waiter', t.WaiterName || '—', 'fa-bell-concierge'));
+          grid.appendChild(row('Giờ vào', timeLabel(t.OrderDate), 'fa-clock'));
+          grid.appendChild(row('Đã phục vụ', t.ServedLines + '/' + t.LineTotal + ' món', 'fa-circle-check'));
+          grid.appendChild(row('Tạm tính', money(t.OrderTotal), 'fa-sack-dollar'));
+          if (t.OrderNote) grid.appendChild(row('Ghi chú đơn', t.OrderNote, 'fa-note-sticky'));
+        } else if (t.DisplayStatus === 'Reserved') {
+          grid.appendChild(row('Khách đặt', t.BookingName || '—', 'fa-user-tie'));
+          grid.appendChild(row('Điện thoại', t.BookingPhone || '—', 'fa-phone'));
+          grid.appendChild(row('Giờ đặt', timeLabel(t.BookingAt), 'fa-calendar-day'));
+          grid.appendChild(row('Số khách', (t.BookingGuests || t.Capacity) + ' người', 'fa-user-group'));
+          if (t.BookingNote) grid.appendChild(row('Ghi chú', t.BookingNote, 'fa-note-sticky'));
+        } else if (t.DisplayStatus === 'Maintenance') {
+          var note = el('span', 'muted');
+          note.textContent = 'Bàn đang được bảo trì, tạm thời không phục vụ.';
+          grid.appendChild(row('Tình trạng', note, 'fa-screwdriver-wrench'));
+        } else {
+          grid.appendChild(row('Trạng thái', 'Sẵn sàng đón khách', 'fa-door-open'));
+        }
+
+        body.appendChild(grid);
+
+        // Danh sách món đang chờ (chỉ hiện khi bàn còn món chưa bê ra)
+        var pendingBox = null;
+        if (t.PendingLines > 0) {
+          pendingBox = el('div', 'pending-lines');
+          pendingBox.innerHTML = '<p class="muted" style="margin: 0;">Bấm nút “Xem món đang chờ” bên dưới để xem chi tiết.</p>';
+          body.appendChild(pendingBox);
+        }
+
+        var foot = document.getElementById('tableModalFoot');
+        foot.innerHTML = '';
+
+        if (t.PendingLines > 0 && pendingBox) {
+          var showPending = el('button', 'btn btn-ghost');
+          showPending.type = 'button';
+          showPending.innerHTML = '<i class="fa-solid fa-martini-glass-citrus" aria-hidden="true"></i> Xem ' + t.PendingLines + ' món đang chờ';
+          showPending.addEventListener('click', function () {
+            loadPendingLines(t, pendingBox, showPending);
+          });
+          foot.appendChild(showPending);
+        }
+
+        if (t.ActiveOrderID) {
+          var view = el('a', 'btn btn-primary');
+          view.href = '/orders/' + t.ActiveOrderID;
+          view.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Xem đơn #' + (t.OrderNo || t.ActiveOrderID);
+          foot.appendChild(view);
+        }
+
+        if (canManage && (t.DisplayStatus === 'Available' || t.DisplayStatus === 'Reserved')) {
+          var bookBtn = el('button', 'btn btn-primary');
+          bookBtn.type = 'button';
+          bookBtn.innerHTML = '<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> ' + (t.DisplayStatus === 'Reserved' ? 'Đổi thông tin đặt bàn' : 'Đặt bàn');
+          bookBtn.addEventListener('click', function () {
+            closeDialog(tableModal);
+            openBook(t);
+          });
+          foot.appendChild(bookBtn);
+        }
+
+        if (canManage && t.DisplayStatus === 'Reserved') {
+          var releaseBtn = el('button', 'btn btn-ghost');
+          releaseBtn.type = 'button';
+          releaseBtn.innerHTML = '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Trả bàn';
+          releaseBtn.addEventListener('click', function () {
+            if (!window.confirm('Trả bàn ' + t.TableNumber + ' về trạng thái trống?')) return;
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/tables/' + t.TableID + '/release';
+            document.body.appendChild(form);
+            form.submit();
+          });
+          foot.appendChild(releaseBtn);
+        }
+
+        if (isManager && (t.DisplayStatus === 'Available' || t.DisplayStatus === 'Maintenance')) {
+          var deleteBtn = el('button', 'btn btn-ghost');
+          deleteBtn.type = 'button';
+          deleteBtn.style.color = 'var(--danger)';
+          deleteBtn.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xoá bàn';
+          deleteBtn.addEventListener('click', function () {
+            if (!window.confirm('Xoá bàn ' + t.TableNumber + ' khỏi sơ đồ? Thao tác không thể hoàn tác.')) return;
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/tables/' + t.TableID + '/delete';
+            document.body.appendChild(form);
+            form.submit();
+          });
+          foot.appendChild(deleteBtn);
+        }
+
+        var closeBtn = el('button', 'btn btn-ghost');
+        closeBtn.type = 'button';
+        closeBtn.textContent = 'Đóng';
+        closeBtn.addEventListener('click', function () { closeDialog(tableModal); });
+        foot.appendChild(closeBtn);
+
+        openDialog(tableModal);
+      }
+
+      function loadPendingLines(t, container, button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Đang tải…';
+        fetch('/tables/' + t.TableID + '/pending-lines')
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (!data.ok) throw new Error(data.message || 'Không tải được danh sách món.');
+            container.innerHTML = '';
+            if (!data.lines.length) {
+              container.innerHTML = '<p class="muted" style="margin: 0;">Không còn món nào đang chờ.</p>';
+            } else {
+              var list = el('ul', 'pending-list');
+              data.lines.forEach(function (line) {
+                var item = el('li', 'pending-item');
+                var main = el('div', 'pending-main');
+                main.appendChild(el('strong', '', line.Quantity + '× ' + line.ItemName));
+                main.appendChild(el('span', 'muted', line.ItemCode + ' · ' + line.CategoryName + ' · ' + line.StationLabel));
+                if (line.Note) {
+                  var note = el('span', 'pending-note', '↳ ' + line.Note);
+                  main.appendChild(note);
+                }
+                item.appendChild(main);
+                var side = el('div', 'pending-side');
+                var statusMap = {
+                  Pending: ['Chưa xác nhận', 'pill--warning'],
+                  Cooking: ['Đang làm', 'pill--info'],
+                  Ready: ['Đã xong', 'pill--brand']
+                };
+                var meta = statusMap[line.KitchenStatus] || [line.KitchenStatus, ''];
+                side.appendChild(el('span', 'pill pill--dot ' + meta[1], meta[0]));
+                side.appendChild(el('span', 'muted pending-wait', 'chờ ' + line.ElapsedMinutes + ' phút'));
+                item.appendChild(side);
+                list.appendChild(item);
+              });
+              container.appendChild(list);
+            }
+            button.remove();
+          })
+          .catch(function (err) {
+            container.innerHTML = '<p class="muted" style="margin: 0;">' + err.message + '</p>';
+            button.disabled = false;
+            button.innerHTML = '<i class="fa-solid fa-rotate" aria-hidden="true"></i> Thử lại';
+          });
+      }
+
+      function openBook(t) {
+        if (!bookModal || !bookForm) return;
+        bookForm.action = '/tables/' + t.TableID + '/book';
+        document.getElementById('bookModalSub').textContent = 'Bàn ' + t.TableNumber + ' · ' + t.ZoneName + ' · tối đa ' + t.Capacity + ' ghế';
+        document.getElementById('BookingName').value = t.BookingName || '';
+        document.getElementById('BookingPhone').value = t.BookingPhone || '';
+        var guestsInput = document.getElementById('BookingGuests');
+        guestsInput.max = t.Capacity;
+        guestsInput.value = Math.min(t.BookingGuests || t.Capacity, t.Capacity);
+        document.getElementById('BookingNote').value = t.BookingNote || '';
+
+        var at = document.getElementById('BookingAt');
+        if (t.BookingAt) {
+          var d = new Date(t.BookingAt);
+          var local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+          at.value = local;
+        } else {
+          var now = new Date();
+          now.setMinutes(now.getMinutes() + 60 - now.getTimezoneOffset());
+          at.value = now.toISOString().slice(0, 16);
+        }
+        openDialog(bookModal);
+      }
+
+      document.querySelectorAll('[data-table-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openTable(btn.getAttribute('data-table-open'));
+        });
+      });
+
+      document.querySelectorAll('[data-open-add-table]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!addTableModal) return;
+          var zoneId = btn.getAttribute('data-zone-id');
+          if (zoneId) document.getElementById('AddZoneID').value = zoneId;
+          openDialog(addTableModal);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

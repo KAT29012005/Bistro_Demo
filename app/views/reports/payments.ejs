@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Báo cáo · Thanh toán</span>
+        <h1 class="page-title">Tiền mặt &amp; chuyển khoản</h1>
+        <p class="page-subtitle">
+          Tách riêng đơn đã thu tiền mặt và đơn chuyển khoản trong <strong><%= report.label %></strong>
+          để quản lý đối soát với sổ quỹ và sao kê ngân hàng.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/reports/revenue?period=<%= report.period %>" class="btn btn-ghost">
+          <i class="fa-solid fa-chart-column" aria-hidden="true"></i> Doanh thu
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <form method="GET" action="/reports/payments" class="toolbar" role="search" aria-label="Chọn kỳ thống kê thanh toán">
+      <div class="toolbar-field">
+        <label class="form-label" for="period">Kỳ</label>
+        <select name="period" id="period" class="form-select form-select-sm">
+          <option value="day"   <%= report.period === 'day'   ? 'selected' : '' %>>Theo ngày</option>
+          <option value="month" <%= report.period === 'month' ? 'selected' : '' %>>Theo tháng</option>
+          <option value="year"  <%= report.period === 'year'  ? 'selected' : '' %>>Theo năm</option>
+        </select>
+      </div>
+      <div class="toolbar-field">
+        <label class="form-label" for="date">Ngày</label>
+        <input type="date" name="date" id="date" class="form-control form-control-sm" value="<%= report.date %>">
+      </div>
+      <div class="toolbar-field">
+        <label class="form-label" for="month">Tháng</label>
+        <input type="number" name="month" id="month" class="form-control form-control-sm" min="1" max="12" value="<%= report.month %>">
+      </div>
+      <div class="toolbar-field">
+        <label class="form-label" for="year">Năm</label>
+        <input type="number" name="year" id="year" class="form-control form-control-sm" min="2000" max="2100" value="<%= report.year %>">
+      </div>
+      <div class="toolbar-actions">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i> Xem
+        </button>
+      </div>
+    </form>
+
+    <section class="kpi-grid" aria-label="Tổng hợp thanh toán">
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Tiền mặt</span>
+          <div class="kpi-value"><%= formatVND(report.summary.cashTotal) %></div>
+          <div class="kpi-meta"><%= report.summary.cashCount %> hoá đơn đã thu</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></span>
+      </article>
+
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Chuyển khoản</span>
+          <div class="kpi-value"><%= formatVND(report.summary.transferTotal) %></div>
+          <div class="kpi-meta"><%= report.summary.transferCount %> hoá đơn đã nhận tiền</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-building-columns"></i></span>
+      </article>
+
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Chờ chuyển khoản</span>
+          <div class="kpi-value"><%= formatVND(report.summary.unpaidTotal) %></div>
+          <div class="kpi-meta"><%= report.summary.unpaidCount %> hoá đơn chưa nhận tiền</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+      </article>
+
+      <article class="kpi">
+        <div class="kpi-body">
+          <span class="kpi-label">Tổng đã thu</span>
+          <div class="kpi-value"><%= formatVND(report.summary.collectedTotal) %></div>
+          <div class="kpi-meta"><%= report.summary.collectedCount %> hoá đơn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-sack-dollar"></i></span>
+      </article>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> Đơn thanh toán tiền mặt</h2>
+          <span class="panel-note"><%= report.summary.cashCount %> đơn</span>
+        </div>
+        <% if (report.cash.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+            <span class="empty-title">Chưa có đơn tiền mặt</span>
+            <span class="empty-text">Không có hoá đơn tiền mặt nào trong <%= report.label %>.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Hoá đơn</th>
+                  <th scope="col">Bàn</th>
+                  <th scope="col">Thu ngân</th>
+                  <th scope="col" class="num">Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% report.cash.forEach(inv => { %>
+                  <tr>
+                    <td>
+                      <a href="/orders/<%= inv.OrderID %>/invoice"><code><%= inv.InvoiceNumber %></code></a>
+                      <div class="muted"><%= formatDate(inv.InvoiceDate) %></div>
+                    </td>
+                    <td><%= inv.TableNumber %><div class="muted"><%= inv.ZoneName %></div></td>
+                    <td class="muted"><%= inv.CashierName %></td>
+                    <td class="num strong"><%= formatVND(inv.FinalAmount) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" class="text-end">Tổng tiền mặt</td>
+                  <td class="num strong"><%= formatVND(report.summary.cashTotal) %></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Đơn chuyển khoản</h2>
+          <span class="panel-note"><%= report.summary.transferCount %> đơn đã nhận tiền</span>
+        </div>
+        <% if (report.transfer.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></span>
+            <span class="empty-title">Chưa có đơn chuyển khoản</span>
+            <span class="empty-text">Không có hoá đơn chuyển khoản nào trong <%= report.label %>.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Hoá đơn</th>
+                  <th scope="col">Bàn</th>
+                  <th scope="col">Thu ngân</th>
+                  <th scope="col" class="num">Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% report.transfer.forEach(inv => { %>
+                  <tr>
+                    <td>
+                      <a href="/orders/<%= inv.OrderID %>/invoice"><code><%= inv.InvoiceNumber %></code></a>
+                      <div class="muted"><%= formatDate(inv.InvoiceDate) %></div>
+                    </td>
+                    <td><%= inv.TableNumber %><div class="muted"><%= inv.ZoneName %></div></td>
+                    <td class="muted"><%= inv.CashierName %></td>
+                    <td class="num strong"><%= formatVND(inv.FinalAmount) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" class="text-end">Tổng chuyển khoản</td>
+                  <td class="num strong"><%= formatVND(report.summary.transferTotal) %></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Chờ khách chuyển khoản</h2>
+        <span class="panel-note">Chưa tính vào doanh thu cho tới khi thu ngân xác nhận</span>
+      </div>
+      <% if (report.unpaid.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+          <span class="empty-title">Không có hoá đơn chờ</span>
+          <span class="empty-text">Mọi hoá đơn chuyển khoản trong <%= report.label %> đã được xác nhận.</span>
+        </div>
+      <% } else { %>
+        <div class="table-wrap is-plain">
+          <table class="data-table is-compact">
+            <thead>
+              <tr>
+                <th scope="col">Hoá đơn</th>
+                <th scope="col">Bàn</th>
+                <th scope="col">Khách</th>
+                <th scope="col">Thu ngân</th>
+                <th scope="col" class="num">Số tiền</th>
+                <th scope="col" class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% report.unpaid.forEach(inv => { %>
+                <tr class="is-warning">
+                  <td><code><%= inv.InvoiceNumber %></code><div class="muted"><%= formatDate(inv.InvoiceDate) %></div></td>
+                  <td><%= inv.TableNumber %><div class="muted"><%= inv.ZoneName %></div></td>
+                  <td class="muted"><%= inv.CustomerName %></td>
+                  <td class="muted"><%= inv.CashierName %></td>
+                  <td class="num strong"><%= formatVND(inv.FinalAmount) %></td>
+                  <td class="col-actions">
+                    <a href="/orders/<%= inv.OrderID %>/invoice" class="btn btn-xs btn-ghost">Mở bill</a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nghiệp vụ · Thực đơn</span>
+        <h1 class="page-title"><%= title %></h1>
+        <p class="page-subtitle">Kiểm tra dữ liệu trước khi lưu — giá vốn không được lớn hơn giá bán.</p>
+      </div>
+      <div class="page-actions">
+        <a href="/menu" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh sách
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không thể lưu, vui lòng kiểm tra lại:</span>
+          <ul class="alert-list">
+            <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+
+    <form method="POST" action="<%= action %>" data-guard data-validate="menu">
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Thông tin cơ bản</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="ItemCode">Mã món</label>
+              <input type="text" id="ItemCode" class="form-control"
+                     value="<%= item.ItemCode || '' %>"
+                     placeholder="Hệ thống tự sinh — vd: MENU001" disabled>
+              <span class="hint">Mã có tiền tố được sinh tự động bởi trigger <code>trg_menu_item_before_insert</code>.</span>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="ItemName">Tên món <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="ItemName" name="ItemName" class="form-control" required minlength="2"
+                     value="<%= item.ItemName || '' %>" placeholder="vd: Cà phê sữa đá">
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="CategoryID">Danh mục <span class="req" aria-hidden="true">*</span></label>
+              <select name="CategoryID" id="CategoryID" class="form-select" required>
+                <option value="">— Chọn danh mục —</option>
+                <% categories.forEach(c => { %>
+                  <option value="<%= c.CategoryID %>" <%= item.CategoryID == c.CategoryID ? 'selected' : '' %>>
+                    <%= c.CategoryName %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="Status">Trạng thái</label>
+              <select name="Status" id="Status" class="form-select">
+                <option value="Available"   <%= item.Status === 'Available'   ? 'selected' : '' %>>Có sẵn</option>
+                <option value="Unavailable" <%= item.Status === 'Unavailable' ? 'selected' : '' %>>Hết hàng</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-coins" aria-hidden="true"></i> Giá &amp; phân loại</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="Price">Giá bán (VND) <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-group">
+                <input type="number" id="Price" name="Price" class="form-control" required
+                       min="1" max="5000000" step="1000"
+                       value="<%= item.Price %>" placeholder="vd: 32000">
+                <span class="input-group-text">₫</span>
+              </div>
+              <span class="hint">Từ 1.000 ₫ đến 5.000.000 ₫.</span>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="Cost">Giá vốn (VND)</label>
+              <div class="input-group">
+                <input type="number" id="Cost" name="Cost" class="form-control"
+                       min="0" step="1000" value="<%= item.Cost || 0 %>" placeholder="vd: 12000">
+                <span class="input-group-text">₫</span>
+              </div>
+              <span class="hint">Phải nhỏ hơn hoặc bằng giá bán — ràng buộc CHECK trong CSDL.</span>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="form-label" for="Tags">Tags</label>
+              <textarea name="Tags" id="Tags" class="form-control" rows="3"
+                        placeholder="#BestSeller&#10;#Vietnamese"><%= (tags || []).join('\n') %></textarea>
+              <span class="hint">Mỗi tag một dòng, bắt đầu bằng <code>#</code>.</span>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="ImageURL">URL hình ảnh</label>
+              <input type="url" id="ImageURL" name="ImageURL" class="form-control"
+                     value="<%= item.ImageURL || '' %>" placeholder="/img/menu/cafe.jpg">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-align-left" aria-hidden="true"></i> Mô tả &amp; ghi chú</h2>
+        </div>
+        <div class="panel-body">
+          <label class="form-label" for="Description">Mô tả chi tiết</label>
+          <textarea name="Description" id="Description" class="form-control" rows="4"
+                    placeholder="Nguyên liệu chính, hương vị, cách phục vụ…"><%= item.Description || '' %></textarea>
+
+          <div class="field" style="margin-top: 18px;">
+            <label class="form-label" for="Note">
+              Ghi chú nội bộ <span class="muted" style="font-weight: 400;">(không bắt buộc)</span>
+            </label>
+            <input type="text" name="Note" id="Note" class="form-control" maxlength="255"
+                   value="<%= item.Note || '' %>"
+                   placeholder="vd: Chỉ bán cuối tuần, phục vụ kèm đá riêng…"
+                   aria-describedby="NoteHelp">
+            <span class="hint" id="NoteHelp">
+              Tối đa 255 ký tự. Ghi chú dành cho nhân viên, hiển thị ở trang chi tiết món.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu món
+        </button>
+        <a href="/menu" class="btn btn-ghost btn-lg">Huỷ</a>
+      </div>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

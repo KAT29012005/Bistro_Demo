@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Tổng quan · Quản lý</span>
+        <h1 class="page-title">Bảng điều khiển quản lý</h1>
+        <p class="page-subtitle">
+          Xin chào <strong><%= currentUser.fullName %></strong> — doanh thu ngày/tháng/năm, nhân sự và tồn kho.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/reports/revenue" class="btn btn-ghost">
+          <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> Doanh thu
+        </a>
+        <a href="/stock" class="btn btn-primary">
+          <i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Nhập hàng
+        </a>
+        <form method="POST" action="/data/sample">
+          <button type="submit" class="btn btn-ghost"
+                  title="Tạo sẵn đơn đang phục vụ, đơn chờ chuyển khoản và hoá đơn tiền mặt">
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Dữ liệu mẫu
+          </button>
+        </form>
+        <form method="POST" action="/data/reset"
+              onsubmit="return confirm('Reset sẽ xoá toàn bộ đơn và hoá đơn, trả bàn và tồn kho về trạng thái gốc. Tiếp tục?');">
+          <button type="submit" class="btn btn-ghost">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset dữ liệu
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Doanh thu và vận hành">
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Doanh thu hôm nay</span>
+          <div class="kpi-value"><%= formatVND(overview.RevenueToday) %></div>
+          <div class="kpi-meta"><%= overview.InvoicesToday %> hoá đơn đã thanh toán</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-sun"></i></span>
+      </article>
+
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Doanh thu tháng này</span>
+          <div class="kpi-value"><%= formatVND(overview.RevenueThisMonth) %></div>
+          <div class="kpi-meta"><%= overview.InvoicesThisMonth %> hoá đơn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+      </article>
+
+      <article class="kpi">
+        <div class="kpi-body">
+          <span class="kpi-label">Doanh thu năm nay</span>
+          <div class="kpi-value"><%= formatVND(overview.RevenueThisYear) %></div>
+          <div class="kpi-meta"><%= overview.InvoicesThisYear %> hoá đơn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+      </article>
+
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Đơn đang mở</span>
+          <div class="kpi-value"><%= overview.OpenOrders %></div>
+          <div class="kpi-meta">Tạm tính <%= formatVND(overview.OpenOrderValue) %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+      </article>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Doanh thu 7 ngày gần nhất</h2>
+          <a class="panel-note" href="/reports/revenue?period=day">Xem theo ngày →</a>
+        </div>
+        <div class="panel-body">
+          <div class="mini-bars">
+            <% last7Days.forEach(d => { %>
+              <div class="mini-bar">
+                <span class="mini-bar-label"><%= d.Label %></span>
+                <span class="mini-bar-track">
+                  <span class="mini-bar-fill" style="width: <%= d.Percent %>%"></span>
+                </span>
+                <span class="mini-bar-value"><%= formatVND(d.Revenue) %></span>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+        <div class="panel-foot">
+          Tổng 7 ngày: <strong><%= formatVND(last7Days.reduce((s, d) => s + d.Revenue, 0)) %></strong>
+          · <a href="/reports/revenue?period=year">Báo cáo theo năm</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Tồn kho cần chú ý</h2>
+          <a class="panel-note" href="/stock">Quản lý kho →</a>
+        </div>
+        <% if (lowStock.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+            <span class="empty-title">Tồn kho an toàn</span>
+            <span class="empty-text">Không có nguyên liệu nào dưới ngưỡng cảnh báo.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Nguyên liệu</th>
+                  <th scope="col" class="num">Tồn</th>
+                  <th scope="col" class="num">Tối thiểu</th>
+                  <th scope="col">Mức</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% lowStock.forEach(i => { %>
+                  <tr class="<%= i.StockStatus === 'CRITICAL' ? 'is-critical' : 'is-warning' %>">
+                    <td class="row-strong"><%= i.IngredientName %></td>
+                    <td class="num"><%= i.StockQuantity %> <span class="muted"><%= i.Unit %></span></td>
+                    <td class="num muted"><%= i.MinStockLevel %></td>
+                    <td>
+                      <% if (i.StockStatus === 'CRITICAL') { %>
+                        <span class="pill pill--danger pill--dot">Nguy hiểm</span>
+                      <% } else { %>
+                        <span class="pill pill--warning pill--dot">Cảnh báo</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+        <div class="panel-foot">
+          Tổng <%= stockTotals.total %> nguyên liệu · <%= stockTotals.critical %> nguy hiểm · <%= stockTotals.warning %> cảnh báo.
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-users" aria-hidden="true"></i> Nhân sự</h2>
+          <a class="panel-note" href="/staff">Quản lý nhân sự →</a>
+        </div>
+        <div class="panel-body">
+          <div class="stat-row">
+            <% staffBreakdown.forEach(s => { %>
+              <div class="stat-tile">
+                <span class="stat-tile-label"><%= roleLabel(s.Role) %></span>
+                <span class="stat-tile-value"><%= s.Total %></span>
+              </div>
+            <% }) %>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Đang hoạt động</span>
+              <span class="stat-tile-value"><%= overview.ActiveEmployees %></span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Đang nghỉ phép</span>
+              <span class="stat-tile-value"><%= overview.OnLeaveEmployees %></span>
+            </div>
+          </div>
+          <table class="kv" style="margin-top: 16px;">
+            <tbody>
+              <tr><th scope="row">Bàn đang có khách</th><td><%= overview.OccupiedTables %></td></tr>
+              <tr><th scope="row">Bàn còn trống</th><td><%= overview.AvailableTables %></td></tr>
+              <tr><th scope="row">Khách hàng hoạt động</th><td><%= overview.ActiveCustomers %></td></tr>
+              <tr><th scope="row">Cảnh báo tồn kho</th><td><%= overview.LowStockCount %></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Hoá đơn gần đây</h2>
+        </div>
+        <% if (recentInvoices.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice"></i></span>
+            <span class="empty-title">Chưa có hoá đơn</span>
+            <span class="empty-text">Hoá đơn sẽ xuất hiện khi thu ngân thanh toán đơn.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Số HĐ</th>
+                  <th scope="col">Bàn</th>
+                  <th scope="col">Thu ngân</th>
+                  <th scope="col" class="num">Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% recentInvoices.forEach(inv => { %>
+                  <tr>
+                    <td><code><%= inv.InvoiceNumber %></code><br><span class="muted"><%= formatDate(inv.InvoiceDate) %></span></td>
+                    <td><%= inv.TableNumber %></td>
+                    <td class="muted"><%= inv.CashierName %></td>
+                    <td class="num strong"><%= formatVND(inv.FinalAmount) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Việc quản lý thường làm</h2>
+      </div>
+      <div class="panel-body quick-links">
+        <a href="/staff" class="btn btn-ghost"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Chỉnh sửa nhân sự</a>
+        <a href="/stock#restock" class="btn btn-ghost"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Nhập nguyên liệu</a>
+        <a href="/reports/revenue?period=day" class="btn btn-ghost"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Doanh thu theo ngày</a>
+        <a href="/reports/revenue?period=month" class="btn btn-ghost"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Doanh thu theo tháng</a>
+        <a href="/reports/revenue?period=year" class="btn btn-ghost"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Doanh thu theo năm</a>
+        <a href="/reports/top-items" class="btn btn-ghost"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Top món bán chạy</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-flask" aria-hidden="true"></i> Công cụ demo</h2>
+        <span class="panel-note">Dùng để test đi test lại nhiều lần</span>
+      </div>
+      <div class="panel-body">
+        <div class="demo-tools">
+          <form method="POST" action="/data/sample">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Nạp dữ liệu mẫu
+            </button>
+          </form>
+          <form method="POST" action="/data/reset"
+                onsubmit="return confirm('Reset sẽ xoá toàn bộ đơn và hoá đơn, trả bàn và tồn kho về trạng thái gốc. Tiếp tục?');">
+            <button type="submit" class="btn btn-ghost">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset dữ liệu
+            </button>
+          </form>
+        </div>
+        <p class="demo-note">
+          <strong>Dữ liệu mẫu</strong> tạo 4 đơn: bàn T02 đang chờ món, bàn G02 bếp đã báo xong,
+          bàn G03 chờ khách chuyển khoản và bàn T07 đã thu tiền mặt. <strong>Reset</strong> xoá đơn/hóa đơn,
+          trả bàn về trạng thái gốc và đưa tồn kho về số lượng ban đầu (thực đơn, công thức, nhân sự giữ nguyên).
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

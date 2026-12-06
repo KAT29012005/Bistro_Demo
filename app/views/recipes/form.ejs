@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <%
+    const current = new Map((lines || []).map(l => [String(l.IngredientID), l]));
+    const totalCost = (lines || []).reduce(
+      (s, l) => s + Number(l.QuantityRequired) * Number(l.UnitCost || 0), 0
+    );
+  %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Thực đơn · Công thức</span>
+        <h1 class="page-title"><%= item.ItemName %> <code class="fs-6"><%= item.ItemCode %></code></h1>
+        <p class="page-subtitle">
+          Tích nguyên liệu món dùng và nhập định lượng cho 1 phần. Đơn vị lấy theo kho.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/recipes" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách công thức
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không lưu được công thức:</span>
+          <ul class="alert-list">
+            <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+
+    <form method="POST" action="/recipes/<%= item.ItemID %>" data-guard>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-leaf" aria-hidden="true"></i> Nguyên liệu &amp; định lượng</h2>
+          <span class="panel-note">Tạm tính giá vốn nguyên liệu: <strong><%= formatVND(totalCost) %></strong></span>
+        </div>
+
+        <div class="table-wrap is-plain">
+          <table class="data-table is-compact">
+            <caption class="visually-hidden">Chọn nguyên liệu cho công thức</caption>
+            <thead>
+              <tr>
+                <th scope="col" style="width: 60px;">Dùng</th>
+                <th scope="col">Nguyên liệu</th>
+                <th scope="col">Đơn vị</th>
+                <th scope="col" class="num">Tồn kho</th>
+                <th scope="col" style="width: 160px;">Định lượng / phần</th>
+                <th scope="col" class="num">Đơn giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% ingredients.forEach(ing => {
+                   const line = current.get(String(ing.IngredientID));
+                   const checked = Boolean(line);
+                   const qty = line ? line.QuantityRequired : '';
+              %>
+                <tr class="<%= Number(ing.StockQuantity) < Number(ing.MinStockLevel) ? 'is-warning' : '' %>">
+                  <td>
+                    <input type="checkbox" class="form-check-input" name="RecipeIngredient"
+                           value="<%= ing.IngredientID %>"
+                           id="Use<%= ing.IngredientID %>" <%= checked ? 'checked' : '' %>
+                           onchange="toggleQty(<%= ing.IngredientID %>, this.checked)">
+                  </td>
+                  <td>
+                    <label for="Use<%= ing.IngredientID %>" class="row-strong" style="cursor: pointer;">
+                      <%= ing.IngredientName %>
+                    </label>
+                  </td>
+                  <td class="muted"><%= ing.Unit %></td>
+                  <td class="num"><%= ing.StockQuantity %></td>
+                  <td>
+                    <input type="number" name="RecipeQuantity" id="Qty<%= ing.IngredientID %>"
+                           class="form-control form-control-sm" min="0.001" step="0.001"
+                           value="<%= qty %>" <%= checked ? '' : 'disabled' %>
+                           aria-label="Định lượng <%= ing.IngredientName %>">
+                  </td>
+                  <td class="num muted"><%= formatVND(ing.UnitCost) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-foot" style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <span class="muted" style="font-size: 12.5px;">
+            Bỏ tích để xoá nguyên liệu khỏi công thức. Món chưa có nguyên liệu sẽ không trừ kho khi bán.
+          </span>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu công thức
+          </button>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    function toggleQty(id, on) {
+      var input = document.getElementById('Qty' + id);
+      if (!input) return;
+      input.disabled = !on;
+      if (on && !input.value) input.focus();
+    }
+  </script>
+</body>
+</html>

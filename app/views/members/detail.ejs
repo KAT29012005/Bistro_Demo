@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Khách hàng · Hồ sơ hội viên</span>
+        <h1 class="page-title">
+          <%= member.CustomerName %>
+          <span class="pill pill--brand"><%= member.TierName %></span>
+          <% if (member.IsBirthdayToday) { %>
+            <span class="pill pill--warning"><i class="fa-solid fa-cake-candles" aria-hidden="true"></i> Sinh nhật hôm nay</span>
+          <% } %>
+        </h1>
+        <p class="page-subtitle">
+          <i class="fa-solid fa-phone" aria-hidden="true"></i> <%= member.Phone || '—' %>
+          · Tham gia <%= formatDateOnly(member.RegisteredAt) %>
+          · <%= member.OrderCount %> đơn hàng
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/members" class="btn btn-ghost"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách</a>
+        <a href="/orders/create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn cho khách này</a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không lưu được thông tin:</span>
+          <ul class="alert-list"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+        </div>
+      </div>
+    <% } %>
+
+    <section class="kpi-grid" aria-label="Thống kê hội viên">
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Tổng chi tiêu</span>
+          <div class="kpi-value" style="font-size: 24px;"><%= formatVND(member.TotalSpent) %></div>
+          <div class="kpi-meta">Đã thu <%= formatVND(member.PaidTotal) %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-sack-dollar"></i></span>
+      </article>
+      <article class="kpi kpi--brand">
+        <div class="kpi-body">
+          <span class="kpi-label">Điểm tích luỹ</span>
+          <div class="kpi-value"><%= member.LoyaltyPoints %></div>
+          <div class="kpi-meta">1 điểm / 10.000 ₫ (nhân theo hạng)</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-star"></i></span>
+      </article>
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Hạng hiện tại</span>
+          <div class="kpi-value" style="font-size: 24px;"><%= member.TierName %></div>
+          <div class="kpi-meta">Giảm <%= member.TierDiscount %>% mỗi hoá đơn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-crown"></i></span>
+      </article>
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Sinh nhật</span>
+          <div class="kpi-value" style="font-size: 24px;"><%= member.Birthday ? formatDateOnly(member.Birthday) : '—' %></div>
+          <div class="kpi-meta"><%= member.IsBirthdayToday ? 'Đang được ưu đãi sinh nhật' : 'Ưu đãi riêng trong ngày sinh' %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-cake-candles"></i></span>
+      </article>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-gift" aria-hidden="true"></i> Ưu đãi &amp; lộ trình hạng</h2>
+          <span class="panel-note"><%= member.TierName %></span>
+        </div>
+        <div class="panel-body">
+          <p class="tier-perk"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <%= member.TierPerks || 'Chưa có ưu đãi riêng.' %></p>
+
+          <div class="progress-line" style="margin: 14px 0 8px;">
+            <span class="progressbar"><span style="width: <%= member.ProgressPercent %>%"></span></span>
+            <span class="progress-text"><%= member.ProgressPercent %>%</span>
+          </div>
+          <% if (member.NextTier) { %>
+            <p class="muted" style="font-size: 12.5px; margin: 0;">
+              Còn <strong><%= formatVND(member.ToNextTier) %></strong> để lên hạng
+              <strong><%= member.NextTier.TierName %></strong>
+              (giảm <%= Number(member.NextTier.DiscountPercent) %>%).
+            </p>
+          <% } else { %>
+            <p class="muted" style="font-size: 12.5px; margin: 0;">Hội viên đã đạt hạng cao nhất.</p>
+          <% } %>
+
+          <div class="divider"></div>
+          <h3 class="section-title" style="font-size: 14px; margin-bottom: 8px;">Các hạng thành viên</h3>
+          <div class="stack-12">
+            <% tiers.forEach(t => { %>
+              <div class="schedule-item <%= t.TierCode === member.TierCode ? 'is-current' : '' %>">
+                <span>
+                  <strong><%= t.TierName %></strong>
+                  <span class="muted" style="font-size: 11.5px;">· từ <%= formatVND(t.MinSpend) %> · <%= t.PointsPer10000 %> điểm / 10.000 ₫</span>
+                </span>
+                <span class="pill <%= t.TierCode === member.TierCode ? 'pill--success' : '' %>">giảm <%= t.DiscountPercent %>%</span>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Đơn hàng gần đây</h2>
+          <span class="panel-note">12 đơn mới nhất</span>
+        </div>
+        <div class="table-wrap is-plain">
+          <table class="data-table is-compact">
+            <thead>
+              <tr>
+                <th scope="col">Đơn</th>
+                <th scope="col">Ngày</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" class="num">Tổng tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% member.Orders.forEach(o => { %>
+                <tr>
+                  <td><a href="/orders/<%= o.OrderID %>"><code>#<%= o.OrderNo || o.OrderID %></code></a></td>
+                  <td class="muted nowrap"><%= formatDate(o.OrderDate) %></td>
+                  <td>
+                    <span class="pill pill--dot <%= o.Status === 'Paid' ? 'pill--success' : (o.Status === 'Cancelled' ? 'pill--danger' : 'pill--info') %>">
+                      <%= o.Status === 'Paid' ? 'Đã thanh toán' : o.Status === 'Cancelled' ? 'Đã huỷ' : (o.Status === 'Served' ? 'Đã phục vụ' : 'Đang mở') %>
+                    </span>
+                  </td>
+                  <td class="num strong"><%= formatVND(o.FinalAmount || o.TotalAmount) %></td>
+                </tr>
+              <% }) %>
+              <% if (member.Orders.length === 0) { %>
+                <tr><td colspan="4" class="muted">Hội viên chưa có đơn hàng nào.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Cập nhật thông tin hội viên</h2>
+        <span class="panel-note">Chi tiêu và điểm do hệ thống tự cộng khi thu tiền</span>
+      </div>
+      <form method="POST" action="/members/<%= member.CustomerID %>/edit" data-guard>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field">
+              <label class="form-label" for="CustomerName">Họ tên</label>
+              <input class="form-control" type="text" id="CustomerName" name="CustomerName" maxlength="100" required value="<%= member.CustomerName %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="Phone">Số điện thoại</label>
+              <input class="form-control" type="tel" id="Phone" name="Phone" maxlength="15" required value="<%= member.Phone || '' %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="Birthday">Ngày sinh</label>
+              <input class="form-control" type="date" id="Birthday" name="Birthday" value="<%= member.Birthday ? String(member.Birthday).slice(0,10) : '' %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="Email">Email</label>
+              <input class="form-control" type="email" id="Email" name="Email" maxlength="100" value="<%= member.Email || '' %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="Address">Địa chỉ</label>
+              <input class="form-control" type="text" id="Address" name="Address" maxlength="255" value="<%= member.Address || '' %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="Status">Trạng thái</label>
+              <select class="form-select" id="Status" name="Status">
+                <option value="Active" <%= member.Status === 'Active' ? 'selected' : '' %>>Đang hoạt động</option>
+                <option value="Inactive" <%= member.Status === 'Inactive' ? 'selected' : '' %>>Ngừng hoạt động</option>
+              </select>
+            </div>
+            <div class="field field--full">
+              <label class="form-label" for="MemberNote">Ghi chú</label>
+              <input class="form-control" type="text" id="MemberNote" name="MemberNote" maxlength="255" value="<%= member.MemberNote || '' %>">
+            </div>
+          </div>
+        </div>
+        <div class="panel-foot d-flex justify-content-end gap-2">
+          <a href="/members" class="btn btn-ghost">Quay lại</a>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu thay đổi</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

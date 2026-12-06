@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <%
+    const roleFilter = filters.role || '';
+    const statusFilter = filters.status || '';
+    const rows = staff.filter(s =>
+      (!roleFilter || s.Role === roleFilter) &&
+      (!statusFilter || s.Status === statusFilter)
+    );
+    const statusMeta = {
+      Active: ['pill--success', 'Đang làm'],
+      Inactive: ['pill--danger', 'Đã nghỉ'],
+      OnLeave: ['pill--warning', 'Nghỉ phép'],
+    };
+  %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nhân sự · Quản lý</span>
+        <h1 class="page-title">Danh sách nhân sự</h1>
+        <p class="page-subtitle">
+          Chỉ quản lý được chỉnh sửa hồ sơ, lương, vai trò và trạng thái làm việc của nhân viên.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/staff/attendance" class="btn btn-ghost">
+          <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i> Bảng chấm công
+        </a>
+        <a href="/staff/create" class="btn btn-primary">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Tạo tài khoản
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Tổng hợp nhân sự">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Tổng nhân sự</span>
+          <div class="kpi-value"><%= summary.total %></div>
+          <div class="kpi-meta"><%= summary.active %> đang làm · <%= summary.inactive %> nghỉ/ngưng</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+      </article>
+      <article class="kpi">
+        <div class="kpi-body">
+          <span class="kpi-label">Quản lý</span>
+          <div class="kpi-value"><%= summary.Manager %></div>
+          <div class="kpi-meta">Điều hành & nhập hàng</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-tie"></i></span>
+      </article>
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Thu ngân</span>
+          <div class="kpi-value"><%= summary.Cashier %></div>
+          <div class="kpi-meta">Tạo đơn & thu tiền</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-cash-register"></i></span>
+      </article>
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Phục vụ</span>
+          <div class="kpi-value"><%= summary.Waiter %></div>
+          <div class="kpi-meta">Bê món & chăm bàn</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-bell-concierge"></i></span>
+      </article>
+      <article class="kpi kpi--danger">
+        <div class="kpi-body">
+          <span class="kpi-label">Bếp</span>
+          <div class="kpi-value"><%= summary.Kitchen %></div>
+          <div class="kpi-meta">Nhận đơn &amp; xác nhận món</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-fire-burner"></i></span>
+      </article>
+    </section>
+
+    <form method="GET" action="/staff" class="toolbar" role="search" aria-label="Lọc nhân sự">
+      <div class="toolbar-field">
+        <label class="form-label" for="role">Vai trò</label>
+        <select name="role" id="role" class="form-select form-select-sm">
+          <option value="">Tất cả vai trò</option>
+          <% ['Manager', 'Cashier', 'Waiter', 'Kitchen'].forEach(r => { %>
+            <option value="<%= r %>" <%= roleFilter === r ? 'selected' : '' %>><%= roleLabel(r) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="toolbar-field">
+        <label class="form-label" for="status">Trạng thái</label>
+        <select name="status" id="status" class="form-select form-select-sm">
+          <option value="">Tất cả trạng thái</option>
+          <option value="Active" <%= statusFilter === 'Active' ? 'selected' : '' %>>Đang làm</option>
+          <option value="OnLeave" <%= statusFilter === 'OnLeave' ? 'selected' : '' %>>Nghỉ phép</option>
+          <option value="Inactive" <%= statusFilter === 'Inactive' ? 'selected' : '' %>>Đã nghỉ</option>
+        </select>
+      </div>
+      <div class="toolbar-meta">Hiển thị <strong><%= rows.length %></strong> nhân sự</div>
+      <div class="toolbar-actions">
+        <a href="/staff" class="btn btn-ghost btn-sm">Xoá lọc</a>
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i> Áp dụng
+        </button>
+      </div>
+    </form>
+
+    <%
+      const roleMeta = {
+        Manager: { icon: 'fa-user-tie', label: 'Quản lý' },
+        Cashier: { icon: 'fa-cash-register', label: 'Thu ngân' },
+        Waiter: { icon: 'fa-bell-concierge', label: 'Phục vụ' },
+        Kitchen: { icon: 'fa-fire-burner', label: 'Bếp' },
+        Staff: { icon: 'fa-user', label: 'Nhân viên' },
+      };
+      const roleOrder = ['Manager', 'Cashier', 'Waiter', 'Kitchen', 'Staff'];
+      const groups = roleOrder
+        .map(role => ({ role, rows: rows.filter(s => s.Role === role) }))
+        .filter(g => g.rows.length > 0);
+    %>
+
+    <% if (rows.length === 0) { %>
+      <div class="table-wrap">
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+          <span class="empty-title">Không có nhân sự phù hợp</span>
+          <span class="empty-text">Thử xoá bộ lọc vai trò hoặc trạng thái.</span>
+        </div>
+      </div>
+    <% } %>
+
+    <% groups.forEach(group => { %>
+      <% const meta = roleMeta[group.role] || roleMeta.Staff; %>
+      <section class="staff-group" aria-label="<%= meta.label %>">
+        <div class="staff-group-head">
+          <div class="staff-group-title">
+            <i class="fa-solid <%= meta.icon %>" aria-hidden="true"></i> <%= meta.label %>
+          </div>
+          <div class="staff-group-meta">
+            <%= group.rows.length %> nhân sự · <%= group.rows.filter(x => x.Status === 'Active').length %> đang làm
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption class="visually-hidden">Nhân sự <%= meta.label %></caption>
+            <thead>
+              <tr>
+                <th scope="col">Mã</th>
+                <th scope="col">Họ tên</th>
+                <th scope="col">Liên hệ</th>
+                <th scope="col">Ca / Khu vực / Phòng</th>
+                <th scope="col" class="num">Lương</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Người phụ trách</th>
+                <th scope="col" class="col-actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% group.rows.forEach(s => { const sm = statusMeta[s.Status] || ['', s.Status]; %>
+                <tr>
+                  <td><code><%= s.EmployeeCode %></code></td>
+                  <td class="row-strong">
+                    <%= s.FullName %>
+                    <div class="muted"><%= s.Username ? '@' + s.Username : 'Chưa có tài khoản' %></div>
+                  </td>
+                  <td class="muted">
+                    <%= s.Phone || '—' %><br>
+                    <%= s.Gender === 'Male' ? 'Nam' : s.Gender === 'Female' ? 'Nữ' : 'Khác' %>
+                  </td>
+                  <td class="muted">
+                    <% if (s.Role === 'Cashier') { %>Ca <%= s.Shift || '—' %>
+                    <% } else if (s.Role === 'Waiter') { %><%= s.ServiceArea || '—' %> · <%= formatVND(s.HourlyRate) %>/giờ
+                    <% } else if (s.Role === 'Manager') { %><%= s.Department || '—' %> · thưởng <%= s.BonusRate || 0 %>%
+                    <% } else if (s.Role === 'Kitchen') { %><%= s.KitchenStation || '—' %> · ca <%= s.KitchenShift === 'Afternoon' ? 'Chiều' : s.KitchenShift === 'Evening' ? 'Tối' : 'Sáng' %>
+                    <% } else if (s.Role === 'Owner') { %>Ban giám đốc · quyền cao nhất
+                    <% } else { %>—<% } %>
+                    <% if (s.TerminationReason) { %><div class="muted">Lý do nghỉ: <%= s.TerminationReason %></div><% } %>
+                  </td>
+                  <td class="num strong"><%= formatVND(s.Salary) %></td>
+                  <td><span class="pill pill--dot <%= sm[0] %>"><%= sm[1] %></span></td>
+                  <td class="muted"><%= s.SupervisorName || '—' %></td>
+                  <td class="col-actions">
+                    <div class="actions">
+                      <a href="/staff/<%= s.EmployeeID %>/edit" class="btn btn-icon" title="Chỉnh sửa" aria-label="Chỉnh sửa <%= s.FullName %>">
+                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                      </a>
+                      <%
+                        // Chỉ chủ doanh nghiệp được thu hồi / xoá tài khoản quản lý.
+                        // Không ai được thu hồi tài khoản chủ doanh nghiệp.
+                        const canTerminate = s.Status !== 'Inactive'
+                          && s.EmployeeID !== currentUser.employeeId
+                          && s.Role !== 'Owner'
+                          && (s.Role !== 'Manager' || isOwner);
+                        const canPurge = s.Status === 'Inactive'
+                          && s.Role !== 'Owner'
+                          && (s.Role !== 'Manager' || isOwner);
+                      %>
+                      <% if (canTerminate) { %>
+                        <button type="button" class="btn btn-icon is-danger" title="Thu hồi tài khoản"
+                                aria-label="Thu hồi tài khoản <%= s.FullName %>"
+                                data-terminate="<%= s.EmployeeID %>" data-name="<%= s.FullName %>">
+                          <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                        </button>
+                      <% } %>
+                      <% if (canPurge) { %>
+                        <form method="POST" action="/staff/<%= s.EmployeeID %>/purge"
+                              data-confirm="Xoá vĩnh viễn dữ liệu tài khoản của <%= s.FullName %>? Hồ sơ có hoá đơn / phiếu nhập sẽ được giữ lại.">
+                          <button type="submit" class="btn btn-icon is-danger" title="Xoá dữ liệu tài khoản đã nghỉ"
+                                  aria-label="Xoá dữ liệu tài khoản <%= s.FullName %>">
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <% }) %>
+
+    <dialog class="modal-sheet" id="terminateModal" aria-labelledby="terminateTitle">
+      <form method="POST" id="terminateForm" action="/staff/0/terminate" data-guard>
+        <div class="modal-sheet-head">
+          <div>
+            <span class="modal-eyebrow">Nhân sự · Nghỉ việc</span>
+            <h2 class="modal-title" id="terminateTitle">Thu hồi tài khoản</h2>
+            <p class="modal-sub" id="terminateSub"></p>
+          </div>
+          <button type="button" class="modal-close" data-close-dialog aria-label="Đóng">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="modal-sheet-body">
+          <div class="alert alert-warning" role="status" style="margin-bottom: 16px;">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <div class="alert-body">
+              Tài khoản sẽ bị khoá đăng nhập ngay lập tức. Hồ sơ, lịch sử đơn hàng và chấm công vẫn được giữ lại.
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 14px;">
+            <label class="form-label" for="ReasonCategory">Lý do nghỉ việc</label>
+            <select class="form-select" id="ReasonCategory" name="ReasonCategory" required>
+              <% terminationReasons.forEach(r => { %>
+                <option value="<%= r %>"><%= r %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label class="form-label" for="ReasonDetail">Ghi chú chi tiết</label>
+            <textarea class="form-control" id="ReasonDetail" name="ReasonDetail" rows="3" maxlength="255"
+                      required minlength="5" placeholder="vd: Nhân viên xin nghỉ từ 01/01 do chuyển chỗ ở…"></textarea>
+          </div>
+        </div>
+        <div class="modal-sheet-foot">
+          <button type="button" class="btn btn-ghost" data-close-dialog>Huỷ</button>
+          <button type="submit" class="btn btn-primary" style="background: var(--danger); border-color: var(--danger);">
+            <i class="fa-solid fa-user-slash" aria-hidden="true"></i> Xác nhận thu hồi
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var dialog = document.getElementById('terminateModal');
+      var form = document.getElementById('terminateForm');
+      var sub = document.getElementById('terminateSub');
+      document.querySelectorAll('[data-terminate]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!dialog || !form) return;
+          form.action = '/staff/' + btn.getAttribute('data-terminate') + '/terminate';
+          sub.textContent = 'Nhân viên: ' + btn.getAttribute('data-name');
+          document.getElementById('ReasonDetail').value = '';
+          if (typeof dialog.showModal === 'function') dialog.showModal();
+          else dialog.setAttribute('open', '');
+        });
+      });
+      document.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var d = btn.closest('dialog');
+          if (d) d.close();
+        });
+      });
+      if (dialog) dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    })();
+  </script>
+</body>
+</html>

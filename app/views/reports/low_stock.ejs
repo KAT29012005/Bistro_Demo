@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Báo cáo · Kho hàng</span>
+        <h1 class="page-title">Cảnh báo tồn kho thấp</h1>
+        <p class="page-subtitle">
+          Kết quả từ <code>sp_get_low_stock_ingredients</code> — <code>JOIN</code> hai bảng
+          <code>INGREDIENT</code> và <code>SUPPLIER</code>, lọc bằng <code>WHERE</code> và sắp xếp theo mức độ thiếu hụt.
+        </p>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (items.length === 0) { %>
+      <div class="alert alert-success" role="status">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Tồn kho đang ở mức an toàn</span>
+          Không có nguyên liệu nào dưới mức tối thiểu.
+        </div>
+      </div>
+    <% } else { %>
+      <section class="kpi-grid" aria-label="Tổng hợp cảnh báo">
+        <article class="kpi kpi--danger">
+          <div class="kpi-body">
+            <span class="kpi-label">Nguy hiểm</span>
+            <div class="kpi-value"><%= items.filter(i => i.StockStatus === 'CRITICAL').length %></div>
+            <div class="kpi-meta">Tồn kho dưới mức tối thiểu</div>
+          </div>
+          <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-circle-exclamation"></i></span>
+        </article>
+
+        <article class="kpi kpi--warning">
+          <div class="kpi-body">
+            <span class="kpi-label">Cảnh báo</span>
+            <div class="kpi-value"><%= items.filter(i => i.StockStatus === 'WARNING').length %></div>
+            <div class="kpi-meta">Sắp chạm ngưỡng tối thiểu</div>
+          </div>
+          <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        </article>
+
+        <article class="kpi kpi--info">
+          <div class="kpi-body">
+            <span class="kpi-label">Tổng số cảnh báo</span>
+            <div class="kpi-value"><%= items.length %></div>
+            <div class="kpi-meta">Nguyên liệu cần bổ sung</div>
+          </div>
+          <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+        </article>
+      </section>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="visually-hidden">Danh sách nguyên liệu cần nhập thêm</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mã</th>
+              <th scope="col">Nguyên liệu</th>
+              <th scope="col">Đơn vị</th>
+              <th scope="col" class="num">Tồn kho</th>
+              <th scope="col" class="num">Tối thiểu</th>
+              <th scope="col" class="num">Thiếu</th>
+              <th scope="col">Mức độ</th>
+              <th scope="col">Nhà cung cấp</th>
+              <th scope="col">Điện thoại</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% items.forEach(item => { %>
+              <tr class="<%= item.StockStatus === 'CRITICAL' ? 'is-critical' : 'is-warning' %>">
+                <td><code><%= item.IngredientID %></code></td>
+                <td class="row-strong"><%= item.IngredientName %></td>
+                <td class="muted"><%= item.Unit %></td>
+                <td class="num"><%= item.StockQuantity %></td>
+                <td class="num muted"><%= item.MinStockLevel %></td>
+                <td class="num strong" style="color: var(--danger);">
+                  <% if (item.Shortage > 0) { %>−<%= item.Shortage %><% } else { %>—<% } %>
+                </td>
+                <td>
+                  <% if (item.StockStatus === 'CRITICAL') { %>
+                    <span class="pill pill--danger pill--dot">Nguy hiểm</span>
+                  <% } else { %>
+                    <span class="pill pill--warning pill--dot">Cảnh báo</span>
+                  <% } %>
+                </td>
+                <td><%= item.SupplierName || '—' %></td>
+                <td class="muted nowrap"><%= item.SupplierPhone || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+
+        <div class="panel-foot">
+          Ưu tiên đặt hàng các nguyên liệu ở mức <strong>Nguy hiểm</strong> trước.
+        </div>
+      </div>
+    <% } %>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

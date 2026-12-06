@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <%
+      const statusMeta = {
+        Present: ['pill--success', 'Đã chấm công'],
+        Late: ['pill--warning', 'Đi muộn'],
+        Absent: ['pill--danger', 'Vắng'],
+        Leave: ['pill--info', 'Nghỉ phép'],
+        Upcoming: ['pill--brand', 'Sắp tới'],
+      };
+      const canCheckIn = !todayAttendance || !todayAttendance.CheckIn;
+      const canCheckOut = todayAttendance && todayAttendance.CheckIn && !todayAttendance.CheckOut;
+    %>
+
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nhân sự · Chấm công</span>
+        <h1 class="page-title">Chấm công &amp; lịch làm việc</h1>
+        <p class="page-subtitle">
+          Đăng ký ca theo ngày, theo tuần hoặc theo tháng; chấm công khi vào ca và khi kết thúc.
+          Vào muộn quá 60 phút được tính là vắng ca. Quản lý là người duy nhất xem bảng chấm công tổng hợp.
+        </p>
+      </div>
+      <div class="page-actions">
+        <form method="GET" action="/attendance" class="d-flex gap-2 align-items-end">
+          <div>
+            <label class="form-label" for="month">Tháng</label>
+            <input class="form-control form-control-sm" type="number" id="month" name="month" min="1" max="12" value="<%= month %>" style="width: 88px;">
+          </div>
+          <div>
+            <label class="form-label" for="year">Năm</label>
+            <input class="form-control form-control-sm" type="number" id="year" name="year" min="2020" max="2100" value="<%= year %>" style="width: 104px;">
+          </div>
+          <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i></button>
+        </form>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="attendance-hero">
+      <div>
+        <div class="muted" style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase;"><%= clock.today %></div>
+        <div class="attendance-clock" id="liveClock"><%= clock.time %></div>
+        <div class="mt-2 d-flex flex-wrap gap-2">
+          <% if (todayShifts.length === 0) { %>
+            <span class="shift-chip"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Hôm nay chưa có ca đăng ký</span>
+          <% } else { %>
+            <% todayShifts.forEach(s => { %>
+              <span class="shift-chip"><i class="fa-solid fa-clock" aria-hidden="true"></i> <%= s.ShiftLabel %> · <%= String(s.StartTime).slice(0,5) %>–<%= String(s.EndTime).slice(0,5) %></span>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="text-end">
+        <% if (todayAttendance && todayAttendance.CheckIn) { %>
+          <div class="muted" style="font-size: 12.5px;">
+            Vào ca: <strong><%= formatDate(todayAttendance.CheckIn) %></strong>
+            <% if (todayAttendance.CheckOut) { %> · Ra ca: <strong><%= formatDate(todayAttendance.CheckOut) %></strong><% } %>
+          </div>
+        <% } %>
+        <div class="d-flex flex-wrap gap-2 justify-content-end mt-2">
+          <% if (canCheckIn) { %>
+            <form method="POST" action="/attendance/check-in">
+              <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fa-solid fa-fingerprint" aria-hidden="true"></i> Chấm công vào
+              </button>
+            </form>
+          <% } %>
+          <% if (canCheckOut) { %>
+            <form method="POST" action="/attendance/check-out">
+              <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Chấm công ra
+              </button>
+            </form>
+          <% } %>
+          <% if (todayAttendance && todayAttendance.CheckOut) { %>
+            <span class="pill pill--success pill--dot">Đã hoàn tất chấm công hôm nay</span>
+          <% } %>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Tổng hợp chấm công tháng <%= month %>/<%= year %>">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày đã đăng ký</span>
+          <div class="kpi-value"><%= summary.scheduledDays %></div>
+          <div class="kpi-meta"><%= summary.totalShifts %> ca · <%= summary.scheduledHours %> giờ theo lịch</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+      </article>
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày đi làm</span>
+          <div class="kpi-value"><%= summary.attendedDays %></div>
+          <div class="kpi-meta"><%= summary.workedHours %> giờ đã chấm công</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+      </article>
+      <article class="kpi kpi--danger">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày vắng</span>
+          <div class="kpi-value"><%= summary.absentDays %></div>
+          <div class="kpi-meta">Đã qua lịch nhưng chưa chấm công</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-slash"></i></span>
+      </article>
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Đi muộn</span>
+          <div class="kpi-value"><%= summary.lateDays %></div>
+          <div class="kpi-meta"><%= summary.leaveDays %> ngày nghỉ phép</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+      </article>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Đăng ký lịch làm việc</h2>
+          <span class="panel-note">Theo ngày, tuần hoặc cả tháng</span>
+        </div>
+        <form method="POST" action="/attendance/register" data-guard>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="form-label" for="mode">Kiểu đăng ký</label>
+                <select class="form-select" name="mode" id="mode">
+                  <option value="day">Theo ngày (1 ngày)</option>
+                  <option value="week" selected>Theo tuần (7 ngày)</option>
+                  <option value="month">Theo tháng (từ ngày chọn)</option>
+                </select>
+                <span class="hint" id="modeHint">Đăng ký một ca cho đúng ngày đã chọn.</span>
+              </div>
+              <div class="field">
+                <label class="form-label" for="startDate">Bắt đầu từ</label>
+                <input class="form-control" type="date" name="startDate" id="startDate" value="<%= clock.dateInput %>" required>
+              </div>
+              <div class="field field--full">
+                <span class="form-label">Ca làm việc</span>
+                <div class="d-flex flex-wrap gap-3">
+                  <% Object.entries(shifts).forEach(([key, s]) => { %>
+                    <label class="check-row">
+                      <input type="checkbox" name="shifts" value="<%= key %>" <%= key === 'Morning' ? 'checked' : '' %>>
+                      <span><strong><%= s.label %></strong> · <%= s.start %>–<%= s.end %></span>
+                    </label>
+                  <% }) %>
+                </div>
+              </div>
+              <div class="field field--full">
+                <label class="form-label" for="note">Ghi chú</label>
+                <input class="form-control" type="text" name="note" id="note" maxlength="255" placeholder="vd: Ca sáng tuần sau">
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot d-flex justify-content-between align-items-center">
+            <span class="muted" style="font-size: 12px;">Không thể đăng ký ngày đã qua. Ca trùng sẽ được bỏ qua. Chấm công muộn quá 60 phút tính là vắng.</span>
+            <button class="btn btn-primary" type="submit">
+              <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Đăng ký lịch
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Ca sắp tới</h2>
+          <span class="panel-note"><%= upcoming.length %> ca gần nhất</span>
+        </div>
+        <div class="panel-body">
+          <% if (upcoming.length === 0) { %>
+            <div class="empty">
+              <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-calendar"></i></span>
+              <span class="empty-title">Chưa có ca sắp tới</span>
+              <span class="empty-text">Đăng ký lịch để quản lý sắp ca cho bạn.</span>
+            </div>
+          <% } else { %>
+            <div class="schedule-list">
+              <% upcoming.forEach(s => { const sm = statusMeta[s.DisplayStatus] || ['', s.DisplayStatus]; %>
+                <div class="schedule-item">
+                  <span>
+                    <strong><%= formatDateOnly(s.ShiftDate) %></strong>
+                    <span class="muted"> · <%= s.ShiftLabel %></span>
+                    <div class="muted" style="font-size: 11px;"><%= String(s.StartTime).slice(0,5) %>–<%= String(s.EndTime).slice(0,5) %><%= s.Note ? ' · ' + s.Note : '' %></div>
+                  </span>
+                  <span class="pill <%= sm[0] %> pill--dot"><%= sm[1] %></span>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-table-list" aria-hidden="true"></i> Lịch tháng <%= month %>/<%= year %></h2>
+        <span class="panel-note"><%= schedule.length %> ca đã đăng ký</span>
+      </div>
+      <div class="table-wrap is-plain">
+        <table class="data-table">
+          <caption class="visually-hidden">Lịch làm việc và chấm công trong tháng</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ngày</th>
+              <th scope="col">Ca</th>
+              <th scope="col">Giờ</th>
+              <th scope="col">Chấm công vào</th>
+              <th scope="col">Chấm công ra</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col" class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% schedule.forEach(s => { const sm = statusMeta[s.DisplayStatus] || ['', s.DisplayStatus]; %>
+              <tr>
+                <td class="row-strong nowrap"><%= formatDateOnly(s.ShiftDate) %></td>
+                <td><%= s.ShiftLabel %></td>
+                <td class="muted nowrap"><%= String(s.StartTime).slice(0,5) %>–<%= String(s.EndTime).slice(0,5) %></td>
+                <td class="muted nowrap"><%= s.CheckIn ? formatDate(s.CheckIn) : '—' %></td>
+                <td class="muted nowrap"><%= s.CheckOut ? formatDate(s.CheckOut) : '—' %></td>
+                <td><span class="pill <%= sm[0] %> pill--dot"><%= sm[1] %></span></td>
+                <td class="col-actions">
+                  <% if (s.DisplayStatus === 'Upcoming') { %>
+                    <form method="POST" action="/attendance/<%= s.ShiftID %>/remove"
+                          data-confirm="Huỷ ca <%= s.ShiftLabel %> ngày <%= formatDateOnly(s.ShiftDate) %>?">
+                      <button class="btn btn-icon is-danger" type="submit" aria-label="Huỷ ca">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (schedule.length === 0) { %>
+              <tr>
+                <td colspan="7">
+                  <div class="empty">
+                    <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></span>
+                    <span class="empty-title">Tháng này chưa có lịch</span>
+                    <span class="empty-text">Dùng biểu mẫu đăng ký lịch ở phía trên.</span>
+                  </div>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (function () {
+      var mode = document.getElementById('mode');
+      var hint = document.getElementById('modeHint');
+      if (mode && hint) {
+        var hints = {
+          day: 'Đăng ký một ca cho đúng ngày đã chọn.',
+          week: 'Đăng ký ca cho 7 ngày bắt đầu từ ngày đã chọn.',
+          month: 'Đăng ký ca cho các ngày còn lại của tháng đã chọn.'
+        };
+        var syncHint = function () { hint.textContent = hints[mode.value] || ''; };
+        mode.addEventListener('change', syncHint);
+        syncHint();
+      }
+
+      var el = document.getElementById('liveClock');
+      if (!el) return;
+      function tick() {
+        el.textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nghiệp vụ · Đơn hàng</span>
+        <h1 class="page-title"><%= title %></h1>
+        <p class="page-subtitle">
+          Ghi chú riêng cho từng món (ít đường, không đá…) được lưu vào <code>ORDER_LINE.Note</code>
+          và hiện trên bảng phục vụ của waiter.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/orders" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không thể lưu đơn, vui lòng kiểm tra lại:</span>
+          <ul class="alert-list">
+            <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+
+    <form method="POST" action="/orders/create" data-guard>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Thông tin đơn</h2>
+          <span class="panel-note">Có thể để trống với khách lẻ hoặc đơn mang đi</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field field--full">
+              <label class="form-label" for="CustomerID">Khách hàng / Hội viên</label>
+              <select name="CustomerID" id="CustomerID" class="form-select">
+                <option value="">Khách lẻ (không có thông tin)</option>
+                <% customers.forEach(c => { %>
+                  <option value="<%= c.CustomerID %>">
+                    <%= c.CustomerName %><% if (c.Phone) { %> · <%= c.Phone %><% } %> · hạng <%= c.TierName %> (<%= c.LoyaltyPoints %> điểm)
+                  </option>
+                <% }) %>
+              </select>
+
+              <div class="member-picker">
+                <div class="member-search">
+                  <input class="form-control" type="tel" id="memberPhone" maxlength="15"
+                         placeholder="Nhập số điện thoại để tra cứu hội viên…" autocomplete="off">
+                  <button class="btn btn-ghost" type="button" id="memberLookupBtn">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tra cứu
+                  </button>
+                </div>
+                <div class="member-result" id="memberResult" hidden></div>
+
+                <details class="member-new">
+                  <summary><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Khách chưa là hội viên — tạo tài khoản mới</summary>
+                  <div class="form-grid" style="margin-top: 10px;">
+                    <div class="field">
+                      <label class="form-label" for="NewCustomerName">Tên khách</label>
+                      <input class="form-control" type="text" id="NewCustomerName" name="NewCustomerName" maxlength="100" placeholder="vd: Chị Thu Trang">
+                    </div>
+                    <div class="field">
+                      <label class="form-label" for="NewCustomerBirthday">Ngày sinh (để nhận ưu đãi sinh nhật)</label>
+                      <input class="form-control" type="date" id="NewCustomerBirthday" name="NewCustomerBirthday">
+                    </div>
+                    <input type="hidden" id="NewCustomerPhone" name="NewCustomerPhone">
+                  </div>
+                  <div class="member-save-row">
+                    <button class="btn btn-ghost btn-sm" type="button" id="memberSaveBtn">
+                      <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Lưu hội viên mới
+                    </button>
+                    <span class="hint" style="margin: 0;">
+                      Bấm để ghi hội viên vào CSDL ngay, không cần chờ lưu đơn.
+                    </span>
+                  </div>
+                  <span class="hint">Số điện thoại ở ô tra cứu phía trên sẽ được dùng làm số hội viên.</span>
+                </details>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="TableID">Bàn</label>
+              <select name="TableID" id="TableID" class="form-select">
+                <option value="">Mang đi (take-away)</option>
+                <% tables.forEach(t => { %>
+                  <option value="<%= t.TableID %>" <%= t.Status !== 'Available' ? 'disabled' : '' %>>
+                    <%= t.TableNumber %> — <%= t.ZoneName %> (SL <%= t.Capacity %>)
+                    <%= t.Status !== 'Available' ? '[' + t.Status + ']' : '' %>
+                  </option>
+                <% }) %>
+              </select>
+              <span class="hint">Bàn đang có khách sẽ bị vô hiệu hoá.</span>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="WaiterID">Waiter phục vụ</label>
+              <select name="WaiterID" id="WaiterID" class="form-select">
+                <option value="">Chưa chỉ định — để phục vụ tự nhận đơn</option>
+                <% waiters.forEach(w => { %>
+                  <option value="<%= w.EmployeeID %>"><%= w.FullName %> (<%= w.ServiceArea %>)</option>
+                <% }) %>
+              </select>
+              <span class="hint">Đơn chưa chỉ định sẽ hiện nút “Nhận đơn” cho nhân viên phục vụ; ai bấm trước người đó phụ trách.</span>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="Note">Ghi chú</label>
+              <input type="text" name="Note" id="Note" class="form-control" placeholder="vd: ít đá, không đường…">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-list" aria-hidden="true"></i> Danh sách món</h2>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addRow()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dòng
+          </button>
+        </div>
+
+        <div class="table-wrap is-plain order-lines">
+          <table class="data-table is-compact" id="orderLines">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 48px;">STT</th>
+                <th scope="col">Món</th>
+                <th scope="col" class="num">Giá hiện tại</th>
+                <th scope="col" style="width: 120px;">Số lượng</th>
+                <th scope="col" class="num">Thành tiền</th>
+                <th scope="col" style="width: 200px;">Ghi chú món</th>
+                <th scope="col" class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody id="orderLinesBody">
+              <tr class="order-line">
+                <td class="muted">1</td>
+                <td>
+                  <select name="Items[0][ItemID]" class="form-select form-select-sm item-select" required
+                          aria-label="Chọn món" onchange="updatePrice(this)">
+                    <option value="">— Chọn món —</option>
+                    <% menuItems.forEach(m => { %>
+                      <option value="<%= m.ItemID %>" data-price="<%= m.Price %>">
+                        <%= m.ItemCode %> — <%= m.ItemName %> (<%= formatVND(m.Price) %>)
+                      </option>
+                    <% }) %>
+                  </select>
+                </td>
+                <td class="num price-cell muted">—</td>
+                <td>
+                  <input type="number" name="Items[0][Quantity]" class="form-control form-control-sm qty-input"
+                         min="1" max="1000" value="1" required aria-label="Số lượng"
+                         onchange="updateSubtotal(this)">
+                </td>
+                <td class="num subtotal-cell strong">—</td>
+                <td>
+                  <input type="text" name="Items[0][Note]" class="form-control form-control-sm note-input"
+                         maxlength="255" placeholder="vd: ít đường, không đá" aria-label="Ghi chú cho món">
+                </td>
+                <td class="col-actions">
+                  <button type="button" class="btn btn-icon is-danger" onclick="removeRow(this)" aria-label="Xoá dòng">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="5" class="text-end">Tổng cộng</td>
+                <td class="num fs-5" id="grandTotal" style="color: var(--success);">0 ₫</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu đơn hàng
+        </button>
+        <a href="/orders" class="btn btn-ghost btn-lg">Huỷ</a>
+      </div>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    let lineIndex = 1;
+
+    function formatVND(n) {
+      return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+    }
+
+    function updatePrice(sel) {
+      const row = sel.closest('tr');
+      const opt = sel.options[sel.selectedIndex];
+      const price = opt ? Number(opt.dataset.price || 0) : 0;
+      row.querySelector('.price-cell').textContent = formatVND(price);
+      const qty = Number(row.querySelector('.qty-input').value || 0);
+      row.querySelector('.subtotal-cell').textContent = formatVND(price * qty);
+      updateGrandTotal();
+    }
+
+    function updateSubtotal(input) {
+      const row = input.closest('tr');
+      const sel = row.querySelector('.item-select');
+      const opt = sel.options[sel.selectedIndex];
+      const price = opt ? Number(opt.dataset.price || 0) : 0;
+      row.querySelector('.subtotal-cell').textContent = formatVND(price * Number(input.value || 0));
+      updateGrandTotal();
+    }
+
+    function updateGrandTotal() {
+      let total = 0;
+      document.querySelectorAll('.subtotal-cell').forEach(cell => {
+        const digits = cell.textContent.replace(/[^\d]/g, '');
+        total += parseInt(digits, 10) || 0;
+      });
+      document.getElementById('grandTotal').textContent = formatVND(total);
+    }
+
+    function addRow() {
+      const tbody = document.getElementById('orderLinesBody');
+      const newRow = tbody.querySelector('.order-line').cloneNode(true);
+      newRow.querySelectorAll('select, input').forEach(el => {
+        el.name = el.name.replace(/\[\d+\]/, '[' + lineIndex + ']');
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        if (el.tagName === 'INPUT') el.value = el.classList.contains('qty-input') ? 1 : '';
+      });
+      newRow.querySelector('.price-cell').textContent = '—';
+      newRow.querySelector('.subtotal-cell').textContent = '—';
+      tbody.appendChild(newRow);
+      lineIndex++;
+      renumberRows();
+    }
+
+    function removeRow(btn) {
+      const tbody = document.getElementById('orderLinesBody');
+      if (tbody.querySelectorAll('.order-line').length <= 1) {
+        alert('Đơn hàng phải có ít nhất 1 dòng món.');
+        return;
+      }
+      btn.closest('tr').remove();
+      renumberRows();
+      updateGrandTotal();
+    }
+
+    function renumberRows() {
+      document.querySelectorAll('#orderLinesBody .order-line').forEach((row, i) => {
+        row.querySelector('td').textContent = i + 1;
+      });
+    }
+
+    /* ---------- Tra cứu hội viên theo số điện thoại ---------- */
+    (function () {
+      var phoneInput = document.getElementById('memberPhone');
+      var lookupBtn = document.getElementById('memberLookupBtn');
+      var resultBox = document.getElementById('memberResult');
+      var select = document.getElementById('CustomerID');
+      var hiddenPhone = document.getElementById('NewCustomerPhone');
+      if (!phoneInput || !resultBox || !select) return;
+
+      function money(n) {
+        return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+      }
+
+      function syncHidden() {
+        if (hiddenPhone) hiddenPhone.value = phoneInput.value.trim();
+      }
+
+      function showNotFound(phone) {
+        resultBox.hidden = false;
+        resultBox.className = 'member-result is-miss';
+        resultBox.innerHTML =
+          '<i class="fa-solid fa-circle-info" aria-hidden="true"></i> ' +
+          'Số <strong>' + phone.replace(/[<>&]/g, '') + '</strong> chưa là hội viên. ' +
+          'Mở mục “Khách chưa là hội viên” bên dưới, nhập tên để tạo tài khoản và tích điểm cho đơn này.';
+      }
+
+      function lookup() {
+        var phone = phoneInput.value.trim();
+        syncHidden();
+        if (phone.length < 8) {
+          resultBox.hidden = false;
+          resultBox.className = 'member-result is-miss';
+          resultBox.textContent = 'Nhập số điện thoại (ít nhất 8 số) để tra cứu.';
+          return;
+        }
+        resultBox.hidden = false;
+        resultBox.className = 'member-result';
+        resultBox.textContent = 'Đang tra cứu…';
+
+        fetch('/api/members/lookup?phone=' + encodeURIComponent(phone))
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (!data.found) {
+              select.value = '';
+              showNotFound(phone);
+              return;
+            }
+            var m = data.member;
+            select.value = String(m.id);
+            resultBox.className = 'member-result is-hit';
+            resultBox.innerHTML =
+              '<div class="member-hit-main">' +
+                '<strong>' + m.name + '</strong>' +
+                '<span class="pill pill--brand">' + m.tier + '</span>' +
+                (m.birthdayToday ? '<span class="pill pill--warning"><i class="fa-solid fa-cake-candles"></i> Sinh nhật hôm nay</span>' : '') +
+              '</div>' +
+              '<div class="member-hit-meta">' +
+                '<span><i class="fa-solid fa-star"></i> ' + m.points + ' điểm</span>' +
+                '<span><i class="fa-solid fa-sack-dollar"></i> Đã chi ' + money(m.spent) + '</span>' +
+                '<span><i class="fa-solid fa-receipt"></i> ' + m.orders + ' đơn</span>' +
+                '<span><i class="fa-solid fa-percent"></i> Giảm ' + m.discount + '%</span>' +
+              '</div>' +
+              (m.perks ? '<div class="member-hit-perk">' + m.perks + '</div>' : '');
+          })
+          .catch(function () {
+            resultBox.className = 'member-result is-miss';
+            resultBox.textContent = 'Không tra cứu được, vui lòng thử lại.';
+          });
+      }
+
+      /* ---------- Lưu hội viên mới ngay vào CSDL ---------- */
+      var saveBtn = document.getElementById('memberSaveBtn');
+      var nameInput = document.getElementById('NewCustomerName');
+      var birthdayInput = document.getElementById('NewCustomerBirthday');
+
+      function esc(s) {
+        return String(s).replace(/[<>&"]/g, function (c) {
+          return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
+        });
+      }
+
+      function optionText(m) {
+        return m.name + (m.phone ? ' · ' + m.phone : '') +
+          ' · hạng ' + m.tier + ' (' + m.points + ' điểm)';
+      }
+
+      // Thêm hội viên vừa lưu vào dropdown theo đúng thứ tự tên
+      function addOption(m) {
+        var opt = document.createElement('option');
+        opt.value = String(m.id);
+        opt.textContent = optionText(m);
+
+        var others = Array.prototype.slice.call(select.options).filter(function (o) {
+          return o.value && o.value !== String(m.id);
+        });
+        var target = null;
+        for (var i = 0; i < others.length; i += 1) {
+          if (others[i].textContent.trim().localeCompare(m.name, 'vi') > 0) {
+            target = others[i];
+            break;
+          }
+        }
+        if (target) select.insertBefore(opt, target);
+        else select.appendChild(opt);
+        select.value = String(m.id);
+      }
+
+      function saveMember() {
+        var name = (nameInput ? nameInput.value : '').trim();
+        var phone = phoneInput.value.trim();
+        syncHidden();
+
+        if (name.length < 2) {
+          resultBox.hidden = false;
+          resultBox.className = 'member-result is-miss';
+          resultBox.textContent = 'Nhập tên khách (từ 2 ký tự) trước khi lưu hội viên.';
+          return;
+        }
+        if (phone.length < 8) {
+          resultBox.hidden = false;
+          resultBox.className = 'member-result is-miss';
+          resultBox.textContent = 'Nhập số điện thoại ở ô tra cứu phía trên (ít nhất 8 số).';
+          return;
+        }
+
+        var body = new URLSearchParams();
+        body.set('CustomerName', name);
+        body.set('Phone', phone);
+        if (birthdayInput && birthdayInput.value) body.set('Birthday', birthdayInput.value);
+
+        saveBtn.disabled = true;
+        resultBox.hidden = false;
+        resultBox.className = 'member-result';
+        resultBox.textContent = 'Đang lưu hội viên…';
+
+        fetch('/api/members', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (!data.ok) {
+              resultBox.className = 'member-result is-miss';
+              resultBox.textContent = (data.errors || ['Không lưu được hội viên']).join(' ');
+              return;
+            }
+            var m = data.member;
+            addOption(m);
+            resultBox.className = 'member-result is-hit';
+            resultBox.innerHTML =
+              '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đã lưu hội viên <strong>' +
+              esc(m.name) + '</strong> (' + esc(m.phone) + ') và chọn cho đơn này.';
+          })
+          .catch(function () {
+            resultBox.className = 'member-result is-miss';
+            resultBox.textContent = 'Không lưu được hội viên, vui lòng thử lại.';
+          })
+          .then(function () { saveBtn.disabled = false; });
+      }
+
+      if (saveBtn) saveBtn.addEventListener('click', saveMember);
+
+      if (lookupBtn) lookupBtn.addEventListener('click', lookup);
+      phoneInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); lookup(); }
+      });
+      phoneInput.addEventListener('change', syncHidden);
+      select.addEventListener('change', function () {
+        if (select.value) {
+          resultBox.hidden = false;
+          resultBox.className = 'member-result is-hit';
+          resultBox.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đã chọn khách hàng từ danh sách hội viên.';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

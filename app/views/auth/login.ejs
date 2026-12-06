@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title>Đăng nhập · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <button type="button" class="theme-toggle auth-theme-toggle" data-theme-toggle aria-label="Chuyển chế độ sáng / tối" title="Chế độ sáng / tối">
+    <i class="fa-solid fa-moon" aria-hidden="true"></i>
+    <i class="fa-solid fa-sun" aria-hidden="true"></i>
+  </button>
+
+  <main class="auth">
+    <section class="auth-brand" aria-label="Giới thiệu hệ thống">
+      <div class="auth-brand-top">
+        <span class="brand">
+          <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-mug-hot"></i></span>
+          <span class="brand-text">
+            <span class="brand-name">Bistro 03</span>
+            <span class="brand-sub">Management System</span>
+          </span>
+        </span>
+      </div>
+
+      <div>
+        <h1 class="auth-headline">Quản lý quán,<br><em>gọn như một tách cà phê.</em></h1>
+        <p class="auth-lede">
+          Hệ thống quản lý nhà hàng – café vận hành trên MySQL: thực đơn, đơn hàng,
+          tồn kho và doanh thu trong cùng một màn hình.
+        </p>
+        <ul class="auth-points">
+          <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Thực đơn &amp; công thức nguyên liệu liên kết chặt chẽ</span></li>
+          <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Đơn hàng tự cập nhật tổng tiền bằng trigger</span></li>
+          <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Báo cáo doanh thu, top món, tồn kho gọi stored procedure</span></li>
+        </ul>
+      </div>
+
+      <div class="auth-brand-foot">
+        Bistro 03 · Restaurant &amp; Café — vận hành thông minh, phục vụ tận tâm.
+      </div>
+    </section>
+
+    <section class="auth-main">
+      <div class="auth-card">
+        <h2 class="auth-title">Đăng nhập</h2>
+        <p class="auth-sub">Đăng nhập bằng tài khoản nhân viên do quản lý cấp.</p>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <div class="alert-body"><%= error %></div>
+          </div>
+        <% } %>
+
+        <form class="auth-form" method="POST" action="/auth/login" data-guard>
+          <div class="field">
+            <label class="form-label" for="username">Tên đăng nhập</label>
+            <div class="auth-input-wrap">
+              <i class="fa-solid fa-user" aria-hidden="true"></i>
+              <input type="text" id="username" name="username" class="form-control"
+                     value="<%= typeof username !== 'undefined' ? username : '' %>"
+                     required autofocus minlength="3" autocomplete="username"
+                     placeholder="vd: manager_an">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="form-label" for="password">Mật khẩu</label>
+            <div class="auth-input-wrap">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>
+              <input type="password" id="password" name="password" class="form-control"
+                     required minlength="6" autocomplete="current-password"
+                     placeholder="Nhập mật khẩu">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Đăng nhập
+          </button>
+        </form>
+
+        <div class="auth-demo">
+          <div class="auth-demo-title">Tài khoản demo — bấm để tự điền</div>
+          <ul>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="owner_bistro" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-crown" aria-hidden="true"></i>
+                <code>owner_bistro</code>
+                <span class="auth-demo-role">Chủ doanh nghiệp</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="manager_an" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                <code>manager_an</code>
+                <span class="auth-demo-role">Quản lý</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="cashier_binh" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
+                <code>cashier_binh</code>
+                <span class="auth-demo-role">Thu ngân</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="waiter_cuong" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-bell-concierge" aria-hidden="true"></i>
+                <code>waiter_cuong</code>
+                <span class="auth-demo-role">Phục vụ</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="kitchen_lan" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-fire-burner" aria-hidden="true"></i>
+                <code>kitchen_lan</code>
+                <span class="auth-demo-role">Bếp</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="auth-demo-item" data-demo-username="bar_nam" data-demo-password="Bistro@2026">
+                <i class="fa-solid fa-martini-glass-citrus" aria-hidden="true"></i>
+                <code>bar_nam</code>
+                <span class="auth-demo-role">Pha chế</span>
+              </button>
+            </li>
+          </ul>
+          <p class="auth-demo-hint">Mật khẩu chung: <code>Bistro@2026</code> · Bấm một tài khoản để điền sẵn tên và mật khẩu.</p>
+        </div>
+
+        <p class="auth-foot-note">
+          Cần hỗ trợ? Liên hệ bộ phận kỹ thuật:<br>
+          Nguyễn Minh Tuấn · Ngô Bùi Ngọc Hiếu
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    // Bấm một tài khoản demo -> điền sẵn tên đăng nhập và mật khẩu
+    (function () {
+      var userInput = document.getElementById('username');
+      var passInput = document.getElementById('password');
+      var items = document.querySelectorAll('.auth-demo-item');
+      if (!userInput || !passInput) return;
+
+      items.forEach(function (item) {
+        item.addEventListener('click', function () {
+          userInput.value = item.getAttribute('data-demo-username') || '';
+          passInput.value = item.getAttribute('data-demo-password') || '';
+          items.forEach(function (other) { other.classList.remove('is-picked'); });
+          item.classList.add('is-picked');
+          passInput.focus();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

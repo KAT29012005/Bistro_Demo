@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nghiệp vụ</span>
+        <h1 class="page-title">Danh sách đơn hàng</h1>
+        <p class="page-subtitle">
+          Đơn tại bàn và mang đi, kèm khách hàng, khu vực và waiter phụ trách.
+        </p>
+      </div>
+      <% if (currentUser.role === 'Cashier') { %>
+        <div class="page-actions">
+          <a href="/orders/create" class="btn btn-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+          </a>
+        </div>
+      <% } %>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <%
+      const tabs = [
+        { key: '', label: 'Tất cả', count: counts.all, icon: 'fa-layer-group' },
+        { key: 'Open', label: 'Đang mở', count: counts.Open, icon: 'fa-utensils' },
+        { key: 'Served', label: 'Đã phục vụ', count: counts.Served, icon: 'fa-bell-concierge' },
+        { key: 'Paid', label: 'Đã thanh toán', count: counts.Paid, icon: 'fa-circle-check' },
+        { key: 'Cancelled', label: 'Đã huỷ', count: counts.Cancelled, icon: 'fa-ban' },
+      ];
+    %>
+    <nav class="zone-tabs" aria-label="Lọc đơn hàng theo trạng thái">
+      <% tabs.forEach(tab => { %>
+        <a class="zone-tab <%= (filters.status || '') === tab.key ? 'is-active' : '' %>"
+           href="/orders<%= tab.key ? '?status=' + tab.key : '' %>"
+           <%= (filters.status || '') === tab.key ? 'aria-current="page"' : '' %>
+           style="text-decoration: none;">
+          <span class="zone-tab-name"><i class="fa-solid <%= tab.icon %>" aria-hidden="true"></i> <%= tab.label %></span>
+          <span class="zone-tab-meta"><%= tab.count %> đơn</span>
+        </a>
+      <% }) %>
+    </nav>
+
+    <div class="toolbar">
+      <div class="toolbar-meta">
+        Tổng <strong><%= pagination.total %></strong> đơn · Trang <%= pagination.page %>/<%= pagination.totalPages %>
+        <% if (filters.status) { %> · đang lọc: <strong><%= filters.status %></strong><% } %>
+      </div>
+      <div class="toolbar-actions">
+        <a href="/orders" class="btn btn-ghost btn-sm">Xoá lọc</a>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Danh sách đơn hàng</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mã đơn</th>
+            <th scope="col">Ngày</th>
+            <th scope="col">Khách</th>
+            <th scope="col">Bàn / Khu vực</th>
+            <th scope="col">Loại</th>
+            <th scope="col">Waiter</th>
+            <th scope="col" class="num">Đã bê</th>
+            <th scope="col" class="num">Tổng tiền</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col" class="col-actions">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach(o => { %>
+            <tr>
+              <td><code>#<%= o.OrderNo || o.OrderID %></code><div class="muted" style="font-size: 10.5px;">ID <%= o.OrderID %></div></td>
+              <td class="muted nowrap"><%= formatDate(o.OrderDate) %></td>
+              <td class="row-strong"><%= o.CustomerName %></td>
+              <td>
+                <%= o.TableNumber %>
+                <% if (o.ZoneName) { %><span class="muted">· <%= o.ZoneName %></span><% } %>
+              </td>
+              <td>
+                <span class="pill <%= o.OrderType === 'Takeaway' ? 'pill--warning' : 'pill--info' %>">
+                  <%= orderTypeLabel(o.OrderType) %>
+                </span>
+              </td>
+              <td class="muted"><%= o.WaiterName %></td>
+              <td class="num"><%= o.ServedLines %>/<%= o.LineCount %></td>
+              <td class="num strong"><%= formatVND(o.TotalAmount) %></td>
+              <td>
+                <% const statusMap = { Open: ['pill--info', 'Đang mở'], Served: ['pill--brand', 'Đã phục vụ'], Paid: ['pill--success', 'Đã thanh toán'], Cancelled: ['pill--danger', 'Đã huỷ'] }; %>
+                <% const s = statusMap[o.Status] || ['', o.Status]; %>
+                <span class="pill pill--dot <%= s[0] %>"><%= s[1] %></span>
+              </td>
+              <td class="col-actions">
+                <div class="actions">
+                  <a href="/orders/<%= o.OrderID %>" class="btn btn-icon" title="Xem chi tiết" aria-label="Xem chi tiết đơn #<%= o.OrderID %>">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                  </a>
+                  <% if (canDelete && (o.Status === 'Paid' || o.Status === 'Cancelled')) { %>
+                    <form method="POST" action="/orders/<%= o.OrderID %>/delete"
+                          data-confirm="Xoá vĩnh viễn đơn #<%= o.OrderNo || o.OrderID %>? Hoá đơn và dòng món của đơn cũng bị xoá.">
+                      <button type="submit" class="btn btn-icon is-danger" title="Xoá đơn" aria-label="Xoá đơn #<%= o.OrderID %>">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+
+          <% if (orders.length === 0) { %>
+            <tr>
+              <td colspan="10">
+                <div class="empty">
+                  <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+                  <span class="empty-title">Chưa có đơn hàng nào</span>
+                  <span class="empty-text">Tạo đơn đầu tiên để bắt đầu ghi nhận doanh thu.</span>
+                  <% if (currentUser.role === 'Cashier') { %>
+                    <a href="/orders/create" class="btn btn-primary btn-sm" style="margin-top: 12px;">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+                    </a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+
+      <div class="panel-foot">
+        Hiển thị <strong><%= orders.length %></strong> đơn trên trang này.
+      </div>
+    </div>
+
+    <% if (isManager && purge) { %>
+      <section class="panel archive-panel" id="archive">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Lưu trữ &amp; dọn dữ liệu theo tháng</h2>
+          <span class="panel-note">Chỉ xoá đơn đã thanh toán / đã huỷ — đơn đang phục vụ luôn được giữ</span>
+        </div>
+
+        <form method="GET" action="/orders" class="panel-body">
+          <div class="form-grid archive-filter">
+            <div class="field">
+              <label class="form-label" for="pm">Tháng cần xem</label>
+              <select class="form-select" id="pm" name="pm">
+                <% for (let m = 1; m <= 12; m++) { %>
+                  <option value="<%= m %>" <%= purge.month === m ? 'selected' : '' %>>Tháng <%= m %></option>
+                <% } %>
+              </select>
+            </div>
+            <div class="field">
+              <label class="form-label" for="py">Năm</label>
+              <select class="form-select" id="py" name="py">
+                <% const thisYear = new Date().getFullYear(); %>
+                <% for (let y = thisYear; y >= thisYear - 5; y--) { %>
+                  <option value="<%= y %>" <%= purge.year === y ? 'selected' : '' %>><%= y %></option>
+                <% } %>
+              </select>
+            </div>
+            <div class="field" style="align-self: end;">
+              <button class="btn btn-ghost" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Xem số liệu</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="panel-body" style="padding-top: 0;">
+          <div class="archive-grid">
+            <div class="archive-stat">
+              <span class="archive-label">Đơn đã thanh toán</span>
+              <b><%= purge.byStatus.Paid %></b>
+            </div>
+            <div class="archive-stat">
+              <span class="archive-label">Đơn đã huỷ</span>
+              <b><%= purge.byStatus.Cancelled %></b>
+            </div>
+            <div class="archive-stat">
+              <span class="archive-label">Đơn đang mở</span>
+              <b<%= purge.byStatus.Open + purge.byStatus.Served > 0 ? ' style="color: var(--warning);"' : '' %>><%= purge.byStatus.Open + purge.byStatus.Served %></b>
+            </div>
+            <div class="archive-stat">
+              <span class="archive-label">Doanh thu sẽ xoá</span>
+              <b><%= formatVND(purge.amount) %></b>
+            </div>
+          </div>
+
+          <div class="archive-action">
+            <p class="muted" style="margin: 0; font-size: 12.5px;">
+              Tháng <%= purge.month %>/<%= purge.year %> có <strong><%= purge.removable %></strong> đơn có thể xoá
+              (kèm <%= purge.invoices %> hoá đơn). Thao tác này không thể hoàn tác.
+            </p>
+            <% if (purge.removable > 0) { %>
+              <form method="POST" action="/orders/purge"
+                    data-confirm="Xoá <%= purge.removable %> đơn và <%= purge.invoices %> hoá đơn của tháng <%= purge.month %>/<%= purge.year %>? Không thể hoàn tác.">
+                <input type="hidden" name="month" value="<%= purge.month %>">
+                <input type="hidden" name="year" value="<%= purge.year %>">
+                <button type="submit" class="btn btn-ghost" style="color: var(--danger);">
+                  <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xoá dữ liệu tháng <%= purge.month %>/<%= purge.year %>
+                </button>
+              </form>
+            <% } else { %>
+              <span class="pill pill--success">Tháng này không còn đơn cũ</span>
+            <% } %>
+          </div>
+        </div>
+      </section>
+    <% } %>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

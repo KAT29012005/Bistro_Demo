@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nghiệp vụ</span>
+        <h1 class="page-title">Danh sách món ăn</h1>
+        <p class="page-subtitle">
+          Lọc theo danh mục, tìm theo tên hoặc mã món, và sắp xếp theo giá, tên hoặc ngày tạo.
+        </p>
+      </div>
+      <% if (currentUser.role === 'Manager' || currentUser.role === 'Admin') { %>
+        <div class="page-actions">
+          <a href="/menu/create" class="btn btn-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm món mới
+          </a>
+        </div>
+      <% } %>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body"><%= error %></div>
+      </div>
+    <% } %>
+
+    <!-- Bộ lọc + sắp xếp (đáp ứng YC 6.3.3: filter & sort) -->
+    <form method="GET" action="/menu" class="toolbar" role="search" aria-label="Lọc và sắp xếp danh sách món">
+      <div class="toolbar-field">
+        <label class="form-label" for="category_id">Danh mục</label>
+        <select name="category_id" id="category_id" class="form-select form-select-sm">
+          <option value="">Tất cả danh mục</option>
+          <% categories.forEach(c => { %>
+            <option value="<%= c.CategoryID %>" <%= filters.category_id == c.CategoryID ? 'selected' : '' %>>
+              <%= c.CategoryName %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="toolbar-field is-grow">
+        <label class="form-label" for="name_search">Tìm theo tên hoặc mã</label>
+        <input type="text" name="name_search" id="name_search" value="<%= filters.name_search || '' %>"
+               class="form-control form-control-sm" placeholder="vd: cà phê, MENU001…">
+      </div>
+
+      <div class="toolbar-field">
+        <label class="form-label" for="sort_by">Sắp xếp theo</label>
+        <select name="sort_by" id="sort_by" class="form-select form-select-sm">
+          <option value="ItemName"  <%= filters.sort_by === 'ItemName'  ? 'selected' : '' %>>Tên món</option>
+          <option value="Price"     <%= filters.sort_by === 'Price'     ? 'selected' : '' %>>Giá bán</option>
+          <option value="CreatedAt" <%= filters.sort_by === 'CreatedAt' ? 'selected' : '' %>>Ngày tạo</option>
+          <option value="ItemCode"  <%= filters.sort_by === 'ItemCode'  ? 'selected' : '' %>>Mã món</option>
+        </select>
+      </div>
+
+      <div class="toolbar-field">
+        <label class="form-label" for="sort_order">Thứ tự</label>
+        <select name="sort_order" id="sort_order" class="form-select form-select-sm">
+          <option value="asc"  <%= filters.sort_order === 'asc'  ? 'selected' : '' %>>Tăng dần</option>
+          <option value="desc" <%= filters.sort_order === 'desc' ? 'selected' : '' %>>Giảm dần</option>
+        </select>
+      </div>
+
+      <div class="toolbar-actions">
+        <a href="/menu" class="btn btn-ghost btn-sm">Xoá lọc</a>
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i> Áp dụng
+        </button>
+      </div>
+    </form>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Danh sách món ăn</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mã</th>
+            <th scope="col">Tên món</th>
+            <th scope="col">Danh mục</th>
+            <th scope="col" class="num">Giá bán</th>
+            <th scope="col" class="num">Giá vốn</th>
+            <th scope="col">Tags</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col" class="col-actions">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% items.forEach(item => { %>
+            <tr>
+              <td><code><%= item.ItemCode %></code></td>
+              <td class="row-strong"><%= item.ItemName %></td>
+              <td><span class="pill"><%= item.CategoryName %></span></td>
+              <td class="num strong"><%= formatVND(item.Price) %></td>
+              <td class="num muted"><%= formatVND(item.Cost) %></td>
+              <td>
+                <% if (item.Tags) { %>
+                  <% item.Tags.split(',').forEach(t => { %>
+                    <% if (t.trim()) { %><span class="pill pill--brand"><%= t.trim() %></span><% } %>
+                  <% }) %>
+                <% } else { %>
+                  <span class="muted">—</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (item.Status === 'Available') { %>
+                  <span class="pill pill--success pill--dot">Có sẵn</span>
+                <% } else { %>
+                  <span class="pill pill--warning pill--dot">Hết hàng</span>
+                <% } %>
+              </td>
+              <td class="col-actions">
+                <div class="actions">
+                  <a href="/menu/<%= item.ItemID %>" class="btn btn-icon" title="Xem chi tiết" aria-label="Xem chi tiết <%= item.ItemName %>">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                  </a>
+                  <% if (currentUser.role === 'Manager' || currentUser.role === 'Admin') { %>
+                    <a href="/menu/<%= item.ItemID %>/edit" class="btn btn-icon" title="Chỉnh sửa" aria-label="Chỉnh sửa <%= item.ItemName %>">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </a>
+                    <form method="POST" action="/menu/<%= item.ItemID %>?_method=DELETE" class="d-inline"
+                          data-confirm="Bạn có chắc muốn xoá món <%= item.ItemName %>? Hành động không thể hoàn tác.">
+                      <button type="submit" class="btn btn-icon is-danger" title="Xoá" aria-label="Xoá <%= item.ItemName %>">
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+
+          <% if (items.length === 0) { %>
+            <tr>
+              <td colspan="8">
+                <div class="empty">
+                  <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-bowl-food"></i></span>
+                  <span class="empty-title">Không tìm thấy món nào</span>
+                  <span class="empty-text">Thử xoá bộ lọc, hoặc thêm món mới vào thực đơn.</span>
+                  <a href="/menu/create" class="btn btn-primary btn-sm" style="margin-top: 12px;">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm món mới
+                  </a>
+                </div>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+
+      <% if (pagination.totalPages > 1) { %>
+        <nav class="pager" aria-label="Phân trang danh sách món">
+          <a class="pager-link <%= pagination.page <= 1 ? 'is-disabled' : '' %>"
+             href="?<%= buildPaginationQuery(query, { page: pagination.page - 1 }) %>"
+             aria-label="Trang trước">&laquo;</a>
+
+          <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+            <a class="pager-link <%= p === pagination.page ? 'is-active' : '' %>"
+               href="?<%= buildPaginationQuery(query, { page: p }) %>"
+               <%= p === pagination.page ? 'aria-current="page"' : '' %>><%= p %></a>
+          <% } %>
+
+          <a class="pager-link <%= pagination.page >= pagination.totalPages ? 'is-disabled' : '' %>"
+             href="?<%= buildPaginationQuery(query, { page: pagination.page + 1 }) %>"
+             aria-label="Trang sau">&raquo;</a>
+
+          <span class="pager-info">Trang <%= pagination.page %>/<%= pagination.totalPages %></span>
+        </nav>
+      <% } else { %>
+        <div class="panel-foot">
+          Tổng <strong><%= pagination.total %></strong> món trong thực đơn.
+        </div>
+      <% } %>
+    </div>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>
