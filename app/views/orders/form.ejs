@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nghiệp vụ · Đơn hàng</span>
+        <h1 class="page-title"><%= title %></h1>
+        <p class="page-subtitle">
+          Ghi chú riêng cho từng món (ít đường, không đá…) được lưu vào <code>ORDER_LINE.Note</code>
+          và hiện trên bảng phục vụ của waiter.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/orders" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger" role="alert" style="margin-bottom: 18px;">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body">
+          <span class="alert-title">Không thể lưu đơn, vui lòng kiểm tra lại:</span>
+          <ul class="alert-list">
+            <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+
+    <form method="POST" action="/orders/create" data-guard>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Thông tin đơn</h2>
+          <span class="panel-note">Có thể để trống với khách lẻ hoặc đơn mang đi</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field">
+              <label class="form-label" for="CustomerID">Khách hàng</label>
+              <select name="CustomerID" id="CustomerID" class="form-select">
+                <option value="">Khách lẻ (không có thông tin)</option>
+                <% customers.forEach(c => { %>
+                  <option value="<%= c.CustomerID %>">
+                    <%= c.CustomerName %><% if (c.Phone) { %> (<%= c.Phone %>)<% } %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="TableID">Bàn</label>
+              <select name="TableID" id="TableID" class="form-select">
+                <option value="">Mang đi (take-away)</option>
+                <% tables.forEach(t => { %>
+                  <option value="<%= t.TableID %>" <%= t.Status !== 'Available' ? 'disabled' : '' %>>
+                    <%= t.TableNumber %> — <%= t.ZoneName %> (SL <%= t.Capacity %>)
+                    <%= t.Status !== 'Available' ? '[' + t.Status + ']' : '' %>
+                  </option>
+                <% }) %>
+              </select>
+              <span class="hint">Bàn đang có khách sẽ bị vô hiệu hoá.</span>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="WaiterID">Waiter phục vụ</label>
+              <select name="WaiterID" id="WaiterID" class="form-select">
+                <option value="">Không có waiter</option>
+                <% waiters.forEach(w => { %>
+                  <option value="<%= w.EmployeeID %>"><%= w.FullName %> (<%= w.ServiceArea %>)</option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="Note">Ghi chú</label>
+              <input type="text" name="Note" id="Note" class="form-control" placeholder="vd: ít đá, không đường…">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-list" aria-hidden="true"></i> Danh sách món</h2>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addRow()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dòng
+          </button>
+        </div>
+
+        <div class="table-wrap is-plain order-lines">
+          <table class="data-table is-compact" id="orderLines">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 48px;">STT</th>
+                <th scope="col">Món</th>
+                <th scope="col" class="num">Giá hiện tại</th>
+                <th scope="col" style="width: 120px;">Số lượng</th>
+                <th scope="col" class="num">Thành tiền</th>
+                <th scope="col" style="width: 200px;">Ghi chú món</th>
+                <th scope="col" class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody id="orderLinesBody">
+              <tr class="order-line">
+                <td class="muted">1</td>
+                <td>
+                  <select name="Items[0][ItemID]" class="form-select form-select-sm item-select" required
+                          aria-label="Chọn món" onchange="updatePrice(this)">
+                    <option value="">— Chọn món —</option>
+                    <% menuItems.forEach(m => { %>
+                      <option value="<%= m.ItemID %>" data-price="<%= m.Price %>">
+                        <%= m.ItemCode %> — <%= m.ItemName %> (<%= formatVND(m.Price) %>)
+                      </option>
+                    <% }) %>
+                  </select>
+                </td>
+                <td class="num price-cell muted">—</td>
+                <td>
+                  <input type="number" name="Items[0][Quantity]" class="form-control form-control-sm qty-input"
+                         min="1" max="1000" value="1" required aria-label="Số lượng"
+                         onchange="updateSubtotal(this)">
+                </td>
+                <td class="num subtotal-cell strong">—</td>
+                <td>
+                  <input type="text" name="Items[0][Note]" class="form-control form-control-sm note-input"
+                         maxlength="255" placeholder="vd: ít đường, không đá" aria-label="Ghi chú cho món">
+                </td>
+                <td class="col-actions">
+                  <button type="button" class="btn btn-icon is-danger" onclick="removeRow(this)" aria-label="Xoá dòng">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="5" class="text-end">Tổng cộng</td>
+                <td class="num fs-5" id="grandTotal" style="color: var(--success);">0 ₫</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu đơn hàng
+        </button>
+        <a href="/orders" class="btn btn-ghost btn-lg">Huỷ</a>
+      </div>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    let lineIndex = 1;
+
+    function formatVND(n) {
+      return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+    }
+
+    function updatePrice(sel) {
+      const row = sel.closest('tr');
+      const opt = sel.options[sel.selectedIndex];
+      const price = opt ? Number(opt.dataset.price || 0) : 0;
+      row.querySelector('.price-cell').textContent = formatVND(price);
+      const qty = Number(row.querySelector('.qty-input').value || 0);
+      row.querySelector('.subtotal-cell').textContent = formatVND(price * qty);
+      updateGrandTotal();
+    }
+
+    function updateSubtotal(input) {
+      const row = input.closest('tr');
+      const sel = row.querySelector('.item-select');
+      const opt = sel.options[sel.selectedIndex];
+      const price = opt ? Number(opt.dataset.price || 0) : 0;
+      row.querySelector('.subtotal-cell').textContent = formatVND(price * Number(input.value || 0));
+      updateGrandTotal();
+    }
+
+    function updateGrandTotal() {
+      let total = 0;
+      document.querySelectorAll('.subtotal-cell').forEach(cell => {
+        const digits = cell.textContent.replace(/[^\d]/g, '');
+        total += parseInt(digits, 10) || 0;
+      });
+      document.getElementById('grandTotal').textContent = formatVND(total);
+    }
+
+    function addRow() {
+      const tbody = document.getElementById('orderLinesBody');
+      const newRow = tbody.querySelector('.order-line').cloneNode(true);
+      newRow.querySelectorAll('select, input').forEach(el => {
+        el.name = el.name.replace(/\[\d+\]/, '[' + lineIndex + ']');
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        if (el.tagName === 'INPUT') el.value = el.classList.contains('qty-input') ? 1 : '';
+      });
+      newRow.querySelector('.price-cell').textContent = '—';
+      newRow.querySelector('.subtotal-cell').textContent = '—';
+      tbody.appendChild(newRow);
+      lineIndex++;
+      renumberRows();
+    }
+
+    function removeRow(btn) {
+      const tbody = document.getElementById('orderLinesBody');
+      if (tbody.querySelectorAll('.order-line').length <= 1) {
+        alert('Đơn hàng phải có ít nhất 1 dòng món.');
+        return;
+      }
+      btn.closest('tr').remove();
+      renumberRows();
+      updateGrandTotal();
+    }
+
+    function renumberRows() {
+      document.querySelectorAll('#orderLinesBody .order-line').forEach((row, i) => {
+        row.querySelector('td').textContent = i + 1;
+      });
+    }
+  </script>
+</body>
+</html>

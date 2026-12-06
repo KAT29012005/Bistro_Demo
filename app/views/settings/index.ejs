@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Hệ thống · Quản lý</span>
+        <h1 class="page-title">Liên hệ &amp; cấu hình</h1>
+        <p class="page-subtitle">
+          Thông tin đội ngũ phát triển để liên hệ khi cần sửa, nâng cấp hệ thống.
+          Quản lý có thể tự cập nhật tên, số điện thoại và email bên dưới.
+        </p>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <div class="report-hero">
+      <div class="report-hero-card">
+        <span class="report-hero-label">Đội ngũ phát triển</span>
+        <h2 class="report-hero-value" style="font-size: 30px;"><%= settings.dev1_name || 'Nguyễn Minh Tuấn' %></h2>
+        <div class="report-hero-meta">
+          <%= settings.dev1_role || 'Developer · Backend & Cơ sở dữ liệu' %><br>
+          <i class="fa-solid fa-phone" aria-hidden="true"></i> <%= settings.dev1_phone || '—' %>
+          · <i class="fa-solid fa-envelope" aria-hidden="true"></i> <%= settings.dev1_email || '—' %>
+        </div>
+      </div>
+      <div class="report-hero-card" style="background: linear-gradient(140deg, #2E4A3A, #17281F 60%, #23402F);">
+        <span class="report-hero-label">Đồng phát triển</span>
+        <h2 class="report-hero-value" style="font-size: 30px;"><%= settings.dev2_name || 'Ngô Bùi Ngọc Hiếu' %></h2>
+        <div class="report-hero-meta">
+          <%= settings.dev2_role || 'Developer · Giao diện & Trải nghiệm' %><br>
+          <i class="fa-solid fa-phone" aria-hidden="true"></i> <%= settings.dev2_phone || '—' %>
+          · <i class="fa-solid fa-envelope" aria-hidden="true"></i> <%= settings.dev2_email || '—' %>
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" action="/settings" data-guard>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-user-gear" aria-hidden="true"></i> Developer 1</h2>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="form-label" for="dev1_name">Họ tên</label>
+                <input class="form-control" type="text" id="dev1_name" name="dev1_name" maxlength="100" value="<%= settings.dev1_name %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev1_role">Vai trò</label>
+                <input class="form-control" type="text" id="dev1_role" name="dev1_role" maxlength="100" value="<%= settings.dev1_role %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev1_phone">Điện thoại</label>
+                <input class="form-control" type="text" id="dev1_phone" name="dev1_phone" maxlength="30" value="<%= settings.dev1_phone %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev1_email">Email</label>
+                <input class="form-control" type="email" id="dev1_email" name="dev1_email" maxlength="100" value="<%= settings.dev1_email %>">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-user-gear" aria-hidden="true"></i> Developer 2</h2>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="form-label" for="dev2_name">Họ tên</label>
+                <input class="form-control" type="text" id="dev2_name" name="dev2_name" maxlength="100" value="<%= settings.dev2_name %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev2_role">Vai trò</label>
+                <input class="form-control" type="text" id="dev2_role" name="dev2_role" maxlength="100" value="<%= settings.dev2_role %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev2_phone">Điện thoại</label>
+                <input class="form-control" type="text" id="dev2_phone" name="dev2_phone" maxlength="30" value="<%= settings.dev2_phone %>">
+              </div>
+              <div class="field">
+                <label class="form-label" for="dev2_email">Email</label>
+                <input class="form-control" type="email" id="dev2_email" name="dev2_email" maxlength="100" value="<%= settings.dev2_email %>">
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Ghi chú hỗ trợ &amp; thông tin quán</h2>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field field--full">
+              <label class="form-label" for="dev_note">Ghi chú liên hệ developer</label>
+              <textarea class="form-control" id="dev_note" name="dev_note" rows="3" maxlength="500"><%= settings.dev_note %></textarea>
+            </div>
+            <div class="field">
+              <label class="form-label" for="shop_hotline">Hotline quán</label>
+              <input class="form-control" type="text" id="shop_hotline" name="shop_hotline" maxlength="30" value="<%= settings.shop_hotline %>">
+            </div>
+            <div class="field">
+              <label class="form-label" for="shop_address">Địa chỉ quán</label>
+              <input class="form-control" type="text" id="shop_address" name="shop_address" maxlength="200" value="<%= settings.shop_address %>">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="muted" style="font-size: 12.5px;">
+              <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+              Tài khoản nhận chuyển khoản:
+              <% if (bank.configured) { %>
+                <strong><%= bank.accountName %></strong> · STK <%= bank.accountNo %> · BIN <%= bank.bankId %>
+              <% } else { %>
+                chưa cấu hình trong <code>.env</code>.
+              <% } %>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu cấu hình
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <%
+      const statusMap = {
+        Open: ['pill--info', 'Đang mở'],
+        Served: ['pill--brand', 'Đã phục vụ'],
+        Paid: ['pill--success', 'Đã thanh toán'],
+        Cancelled: ['pill--danger', 'Đã huỷ'],
+      };
+      const currentStatus = statusMap[order.Status] || ['', order.Status];
+      const isClosed = order.Status === 'Paid' || order.Status === 'Cancelled';
+      const role = currentUser.role;
+      const canUpdateLines = !isClosed;
+      const servedCount = order.Lines.filter(l => l.KitchenStatus === 'Served').length;
+      const progress = order.Lines.length ? Math.round(servedCount / order.Lines.length * 100) : 0;
+      const promoDiscount = (order.Promotions || []).reduce((s, p) => s + Number(p.DiscountAmount), 0);
+      const subTotal = Number(order.TotalAmount);
+      const taxAmount = Math.round((subTotal - promoDiscount) * 0.10 * 100) / 100;
+      const payable = Math.round((subTotal - promoDiscount + taxAmount) * 100) / 100;
+    %>
+
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Đơn hàng · Chi tiết</span>
+        <h1 class="page-title">
+          Đơn hàng #<%= order.OrderNo || order.OrderID %>
+          <span class="muted" style="font-size: 13px; font-family: var(--font-sans);">(ID <%= order.OrderID %>)</span>
+          <span class="pill pill--dot <%= currentStatus[0] %>"><%= currentStatus[1] %></span>
+          <span class="pill <%= order.TableID ? 'pill--info' : 'pill--warning' %>">
+            <%= orderTypeLabel(order.TableID ? 'Dine-in' : 'Takeaway') %>
+          </span>
+        </h1>
+        <p class="page-subtitle">
+          <%= formatDate(order.OrderDate) %>
+          · <i class="fa-regular fa-clock" aria-hidden="true"></i> <%= formatElapsed(Math.round((Date.now() - new Date(order.OrderDate).getTime()) / 60000)) %> trước
+          · Bàn <%= order.TableNumber %><% if (order.ZoneName) { %> (<%= order.ZoneName %>)<% } %>
+          · Waiter: <%= order.WaiterName || '—' %>
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/orders" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <div class="grid-2">
+      <div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Thông tin đơn</h2>
+            <span class="panel-note"><%= servedCount %>/<%= order.Lines.length %> món đã bê</span>
+          </div>
+          <div class="panel-body">
+            <div class="progress-line" style="margin-bottom: 16px;">
+              <span class="progressbar"><span style="width: <%= progress %>%"></span></span>
+              <span class="progress-text"><%= progress %>%</span>
+            </div>
+            <table class="kv">
+              <tbody>
+                <tr><th scope="row">Ngày tạo</th><td><%= formatDate(order.OrderDate) %></td></tr>
+                <tr><th scope="row">Loại đơn</th><td><%= order.TableID ? 'Tại quán (dine-in)' : 'Mang đi (take-away)' %></td></tr>
+                <tr><th scope="row">Khách hàng</th><td class="strong"><%= order.CustomerName %></td></tr>
+                <tr><th scope="row">Điện thoại khách</th><td><%= order.CustomerPhone || '—' %></td></tr>
+                <tr>
+                  <th scope="row">Bàn / Khu vực</th>
+                  <td><%= order.TableNumber %><% if (order.ZoneName) { %> · <%= order.ZoneName %><% } %></td>
+                </tr>
+                <tr><th scope="row">Waiter</th><td><%= order.WaiterName || '—' %></td></tr>
+                <tr><th scope="row">Ghi chú đơn</th><td class="is-left"><%= order.Note || '—' %></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <% if (role === 'Cashier' && !isClosed && !order.Invoice) { %>
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> Thanh toán</h2>
+              <span class="panel-note">Tạo hoá đơn và trả bàn</span>
+            </div>
+            <div class="panel-body">
+              <table class="kv">
+                <tbody>
+                  <tr><th scope="row">Tạm tính</th><td><%= formatVND(subTotal) %></td></tr>
+                  <tr><th scope="row">Giảm giá</th><td style="color: var(--danger);">−<%= formatVND(promoDiscount) %></td></tr>
+                  <tr><th scope="row">Thuế VAT 10%</th><td><%= formatVND(taxAmount) %></td></tr>
+                  <tr><th scope="row">Khách phải trả</th><td class="money fs-5"><%= formatVND(payable) %></td></tr>
+                </tbody>
+              </table>
+
+              <form method="POST" action="/orders/<%= order.OrderID %>/checkout" data-guard style="margin-top: 16px;"
+                    data-confirm="Xác nhận thu <%= formatVND(payable) %> cho đơn #<%= order.OrderNo || order.OrderID %>?">
+                <div class="field" style="margin-bottom: 12px;">
+                  <label class="form-label" for="PaymentMethod">Phương thức thanh toán</label>
+                  <select name="PaymentMethod" id="PaymentMethod" class="form-select">
+                    <option value="Cash">Tiền mặt</option>
+                    <option value="Transfer">Chuyển khoản (bill kèm QR)</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin-bottom: 12px;">
+                  <span class="form-label">Ưu đãi giảm giá (tối đa 2 mã)</span>
+                  <div class="form-grid" style="margin-top: 6px;">
+                    <input class="form-control" type="text" name="PromoCode1" list="promoList" maxlength="20" placeholder="Mã ưu đãi 1">
+                    <input class="form-control" type="text" name="PromoCode2" list="promoList" maxlength="20" placeholder="Mã ưu đãi 2">
+                  </div>
+                  <datalist id="promoList">
+                    <% (promotions || []).forEach(p => { %>
+                      <option value="<%= p.PromoCode %>"><%= p.PromoName %> · <%= p.DiscountType === 'Percent' ? p.DiscountValue + '%' : formatVND(p.DiscountValue) %> · từ <%= formatVND(p.MinOrderValue) %></option>
+                    <% }) %>
+                  </datalist>
+                  <span class="hint">Hệ thống kiểm tra thời hạn, giá trị đơn tối thiểu và mức giảm tối đa khi xuất hoá đơn.</span>
+                </div>
+
+                <% if (promotions && promotions.length) { %>
+                  <details style="margin-bottom: 12px;">
+                    <summary style="cursor: pointer; font-size: 12.5px; color: var(--primary);">Xem ưu đãi đang áp dụng được</summary>
+                    <div class="stack-12" style="margin-top: 8px;">
+                      <% promotions.forEach(p => { %>
+                        <div class="schedule-item">
+                          <span><code><%= p.PromoCode %></code> · <%= p.PromoName %></span>
+                          <span class="pill <%= p.Eligible ? 'pill--success' : 'pill--warning' %>"><%= p.Eligible ? 'Đủ điều kiện' : 'Chưa đủ đơn tối thiểu' %></span>
+                        </div>
+                      <% }) %>
+                    </div>
+                  </details>
+                <% } %>
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="fa-solid fa-receipt" aria-hidden="true"></i> Xác nhận &amp; xuất hoá đơn
+                </button>
+                <span class="hint">
+                  Tiền mặt: đơn hoàn tất ngay. Chuyển khoản: hệ thống xuất bill kèm QR,
+                  đơn chỉ hoàn tất sau khi bạn bấm “Xác nhận đã nhận tiền”.
+                </span>
+                <% if (servedCount < order.Lines.length) { %>
+                  <span class="hint">Còn <%= order.Lines.length - servedCount %> món chưa bê ra — vẫn có thể thu tiền nếu khách yêu cầu.</span>
+                <% } %>
+              </form>
+            </div>
+          </section>
+        <% } %>
+
+        <% if (role === 'Manager' && !isClosed) { %>
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fa-solid fa-ban" aria-hidden="true"></i> Huỷ đơn</h2>
+              <span class="panel-note">Chỉ quản lý · qua sp_cancel_order</span>
+            </div>
+            <div class="panel-body">
+              <form method="POST" action="/orders/<%= order.OrderID %>/cancel" data-guard
+                    data-confirm="Huỷ đơn #<%= order.OrderID %>? Hành động không thể hoàn tác.">
+                <div class="field" style="margin-bottom: 12px;">
+                  <label class="form-label" for="reason">Lý do huỷ</label>
+                  <input type="text" name="reason" id="reason" class="form-control" maxlength="255"
+                         placeholder="vd: khách đổi ý, hết nguyên liệu…">
+                </div>
+                <button type="submit" class="btn btn-ghost w-100" style="color: var(--danger);">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i> Huỷ đơn hàng
+                </button>
+              </form>
+            </div>
+          </section>
+        <% } %>
+      </div>
+
+      <div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-list" aria-hidden="true"></i> Chi tiết món</h2>
+            <span class="panel-note"><%= order.Lines.length %> món · trạng thái bếp</span>
+          </div>
+
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 40px;">#</th>
+                  <th scope="col">Món</th>
+                  <th scope="col" class="num">SL</th>
+                  <th scope="col" class="num">Thành tiền</th>
+                  <th scope="col">Trạng thái bếp</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% order.Lines.forEach(line => {
+                     const meta = kitchenStatusMeta[line.KitchenStatus] || { label: line.KitchenStatus, pill: '', icon: 'fa-circle' };
+                     const next = kitchenNextStatus[line.KitchenStatus];
+                %>
+                  <tr>
+                    <td class="muted"><%= line.LineNo %></td>
+                    <td>
+                      <span class="row-strong"><%= line.ItemName %></span><br>
+                      <code><%= line.ItemCode %></code>
+                      <% if (line.Note) { %>
+                        <div class="ticket-line-note"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i> <%= line.Note %></div>
+                      <% } %>
+                    </td>
+                    <td class="num"><%= line.Quantity %></td>
+                    <td class="num strong"><%= formatVND(line.SubTotal) %></td>
+                    <td>
+                      <div class="ticket-line-side" style="align-items: flex-start;">
+                        <span class="pill <%= meta.pill %> pill--dot">
+                          <i class="fa-solid <%= meta.icon %>" aria-hidden="true"></i> <%= meta.label %>
+                        </span>
+                        <% const action = canUpdateLines ? lineActionFor(role, line.KitchenStatus) : null; %>
+                        <% if (action) { %>
+                          <form method="POST" action="/orders/<%= order.OrderID %>/lines/<%= line.LineNo %>/status">
+                            <input type="hidden" name="status" value="<%= action.next %>">
+                            <input type="hidden" name="returnTo" value="/orders/<%= order.OrderID %>">
+                            <button type="submit" class="btn btn-xs btn-ghost">
+                              <i class="fa-solid <%= action.icon %>" aria-hidden="true"></i> <%= action.label %>
+                            </button>
+                          </form>
+                        <% } %>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" class="text-end">Tổng cộng</td>
+                  <td class="num fs-5" style="color: var(--success);"><%= formatVND(order.TotalAmount) %></td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <% if (order.Promotions && order.Promotions.length > 0) { %>
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fa-solid fa-tags" aria-hidden="true"></i> Khuyến mãi đã áp dụng</h2>
+            </div>
+            <div class="table-wrap is-plain">
+              <table class="data-table is-compact">
+                <thead>
+                  <tr>
+                    <th scope="col">Mã KM</th>
+                    <th scope="col">Tên chương trình</th>
+                    <th scope="col">Loại</th>
+                    <th scope="col" class="num">Giảm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% order.Promotions.forEach(p => { %>
+                    <tr>
+                      <td><code><%= p.PromoCode %></code></td>
+                      <td class="row-strong"><%= p.PromoName %></td>
+                      <td class="muted"><%= p.DiscountType %> <%= p.DiscountValue %><%= p.DiscountType === 'Percent' ? '%' : '₫' %></td>
+                      <td class="num" style="color: var(--danger);">−<%= formatVND(p.DiscountAmount) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        <% } %>
+
+        <% if (order.Invoice) { %>
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> Hóa đơn</h2>
+              <% if (order.Invoice.PaymentStatus === 'Paid') { %>
+                <span class="pill pill--success pill--dot">Đã thanh toán</span>
+              <% } else { %>
+                <span class="pill pill--warning pill--dot">Chờ chuyển khoản</span>
+              <% } %>
+            </div>
+            <div class="panel-body">
+              <table class="kv">
+                <tbody>
+                  <tr><th scope="row">Số hóa đơn</th><td><code><%= order.Invoice.InvoiceNumber %></code></td></tr>
+                  <tr><th scope="row">Ngày lập</th><td><%= formatDate(order.Invoice.InvoiceDate) %></td></tr>
+                  <tr><th scope="row">Thu ngân</th><td><%= order.Invoice.CashierName %></td></tr>
+                  <tr><th scope="row">Tạm tính</th><td><%= formatVND(order.Invoice.SubTotal) %></td></tr>
+                  <tr><th scope="row">Giảm giá</th><td style="color: var(--danger);">−<%= formatVND(order.Invoice.DiscountAmount) %></td></tr>
+                  <tr><th scope="row">Thuế VAT 10%</th><td><%= formatVND(order.Invoice.TaxAmount) %></td></tr>
+                  <tr>
+                    <th scope="row">Tổng thanh toán</th>
+                    <td class="money fs-5"><%= formatVND(order.Invoice.FinalAmount) %></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Phương thức</th>
+                    <td>
+                      <span class="pill <%= paymentPill(order.Invoice.PaymentMethod) %> pill--dot">
+                        <%= paymentLabel(order.Invoice.PaymentMethod) %>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Trạng thái</th>
+                    <td>
+                      <% if (order.Invoice.PaymentStatus === 'Paid') { %>
+                        <span class="pill pill--success pill--dot">Đã thanh toán</span>
+                      <% } else { %>
+                        <span class="pill pill--warning pill--dot">Chờ khách chuyển khoản</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="stack-4" style="flex-direction: row; flex-wrap: wrap; margin-top: 14px;">
+                <a href="/orders/<%= order.OrderID %>/invoice" class="btn btn-primary">
+                  <i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Xem / in hoá đơn
+                </a>
+                <% if (order.Invoice.PaymentStatus === 'Unpaid' && order.Invoice.PaymentMethod === 'Transfer' && role === 'Cashier') { %>
+                  <form method="POST" action="/orders/<%= order.OrderID %>/confirm-payment"
+                        data-confirm="Xác nhận đã nhận <%= formatVND(order.Invoice.FinalAmount) %> cho hoá đơn <%= order.Invoice.InvoiceNumber %>?">
+                    <button type="submit" class="btn btn-ghost">
+                      <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Xác nhận đã nhận tiền
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+          </section>
+        <% } else if (order.Status === 'Paid') { %>
+          <div class="alert alert-warning" style="margin-top: 20px;">
+            <i class="fa-solid fa-file-circle-exclamation" aria-hidden="true"></i>
+            <div class="alert-body">Đơn đã thanh toán nhưng chưa có hóa đơn trong hệ thống.</div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

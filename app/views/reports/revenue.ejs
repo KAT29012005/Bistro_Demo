@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <%
+    const yearOptions = [];
+    for (let y = 2024; y <= 2027; y++) yearOptions.push(y);
+    const periodQuery = period === 'day'
+      ? `period=day&date=${date}`
+      : period === 'year'
+        ? `period=year&year=${year}`
+        : `period=month&month=${month}&year=${year}`;
+  %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Báo cáo · Doanh thu</span>
+        <h1 class="page-title">Doanh thu <%= label %></h1>
+        <p class="page-subtitle">
+          Theo ngày dùng truy vấn tổng hợp trên <code>INVOICE</code>; theo tháng gọi
+          <code>sp_calculate_monthly_revenue</code>; theo năm tổng hợp 12 tháng.
+        </p>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <div class="segmented" role="tablist" aria-label="Chọn kỳ báo cáo">
+      <a class="seg-btn <%= period === 'day' ? 'is-active' : '' %>"
+         href="/reports/revenue?period=day&date=<%= date %>" role="tab"
+         <%= period === 'day' ? 'aria-selected="true"' : 'aria-selected="false"' %>>Theo ngày</a>
+      <a class="seg-btn <%= period === 'month' ? 'is-active' : '' %>"
+         href="/reports/revenue?period=month&month=<%= month %>&year=<%= year %>" role="tab"
+         <%= period === 'month' ? 'aria-selected="true"' : 'aria-selected="false"' %>>Theo tháng</a>
+      <a class="seg-btn <%= period === 'year' ? 'is-active' : '' %>"
+         href="/reports/revenue?period=year&year=<%= year %>" role="tab"
+         <%= period === 'year' ? 'aria-selected="true"' : 'aria-selected="false"' %>>Theo năm</a>
+    </div>
+
+    <form method="GET" action="/reports/revenue" class="toolbar" role="search" aria-label="Chọn kỳ báo cáo">
+      <input type="hidden" name="period" value="<%= period %>">
+
+      <% if (period === 'day') { %>
+        <div class="toolbar-field">
+          <label class="form-label" for="date">Ngày</label>
+          <input type="date" name="date" id="date" class="form-control form-control-sm" value="<%= date %>">
+        </div>
+      <% } %>
+
+      <% if (period === 'month') { %>
+        <div class="toolbar-field">
+          <label class="form-label" for="month">Tháng</label>
+          <select name="month" id="month" class="form-select form-select-sm">
+            <% for (let m = 1; m <= 12; m++) { %>
+              <option value="<%= m %>" <%= m === month ? 'selected' : '' %>>Tháng <%= m %></option>
+            <% } %>
+          </select>
+        </div>
+      <% } %>
+
+      <% if (period === 'month' || period === 'year') { %>
+        <div class="toolbar-field">
+          <label class="form-label" for="year">Năm</label>
+          <select name="year" id="year" class="form-select form-select-sm">
+            <% yearOptions.forEach(y => { %>
+              <option value="<%= y %>" <%= y === year ? 'selected' : '' %>><%= y %></option>
+            <% }) %>
+          </select>
+        </div>
+      <% } %>
+
+      <div class="toolbar-actions">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-calculator" aria-hidden="true"></i> Xem doanh thu
+        </button>
+      </div>
+    </form>
+
+    <section class="kpi-grid" aria-label="Tổng hợp doanh thu">
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Tổng doanh thu</span>
+          <div class="kpi-value"><%= formatVND(result.total) %></div>
+          <div class="kpi-meta"><%= label %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-sack-dollar"></i></span>
+      </article>
+
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Số hóa đơn</span>
+          <div class="kpi-value"><%= result.invoiceCount %></div>
+          <div class="kpi-meta">Hóa đơn đã thanh toán</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice"></i></span>
+      </article>
+
+      <article class="kpi">
+        <div class="kpi-body">
+          <span class="kpi-label">Trung bình mỗi hóa đơn</span>
+          <div class="kpi-value"><%= formatVND(result.avgInvoice) %></div>
+          <div class="kpi-meta">Giá trị trung bình</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">
+          <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+          <%= period === 'day' ? 'Doanh thu theo giờ' : period === 'month' ? 'Doanh thu theo ngày trong tháng' : 'Doanh thu theo tháng trong năm' %>
+        </h2>
+        <span class="panel-note">Đỉnh cao nhất: <%= formatVND(seriesMax) %></span>
+      </div>
+      <div class="panel-body">
+        <% if (result.invoiceCount === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></span>
+            <span class="empty-title">Không có doanh thu</span>
+            <span class="empty-text">Chưa có hoá đơn nào được thanh toán trong <%= label %>.</span>
+          </div>
+        <% } else { %>
+          <div class="mini-bars is-scroll">
+            <% series.forEach(s => { %>
+              <div class="mini-bar">
+                <span class="mini-bar-label"><%= s.Label %></span>
+                <span class="mini-bar-track">
+                  <span class="mini-bar-fill" style="width: <%= s.Percent %>%"></span>
+                </span>
+                <span class="mini-bar-value">
+                  <%= formatVND(s.Revenue) %>
+                  <% if (s.InvoiceCount) { %><span class="muted">· <%= s.InvoiceCount %> HĐ</span><% } %>
+                </span>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> Theo phương thức thanh toán</h2>
+        </div>
+
+        <% if (byMethod.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></span>
+            <span class="empty-title">Không có dữ liệu</span>
+            <span class="empty-text">Chưa có hóa đơn nào trong <%= label %>.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Phương thức</th>
+                  <th scope="col" class="num">Số hóa đơn</th>
+                  <th scope="col" class="num">Tổng tiền</th>
+                  <th scope="col" class="num">Trung bình</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% byMethod.forEach(r => { %>
+                  <tr>
+                    <td><span class="pill"><%= r.PaymentMethod %></span></td>
+                    <td class="num"><%= r.InvoiceCount %></td>
+                    <td class="num strong"><%= formatVND(r.TotalRevenue) %></td>
+                    <td class="num muted"><%= formatVND(r.AvgValue) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Theo khu vực</h2>
+        </div>
+
+        <% if (byZone.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></span>
+            <span class="empty-title">Không có dữ liệu</span>
+            <span class="empty-text">Chưa ghi nhận đơn nào theo khu vực trong kỳ này.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Khu vực</th>
+                  <th scope="col" class="num">Số đơn</th>
+                  <th scope="col" class="num">Doanh thu</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% byZone.forEach(r => { %>
+                  <tr>
+                    <td class="row-strong"><%= r.ZoneName %></td>
+                    <td class="num"><%= r.OrderCount %></td>
+                    <td class="num strong"><%= formatVND(r.TotalRevenue) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </div>
+
+    <div class="panel-foot" style="margin-top: 8px;">
+      Liên kết nhanh:
+      <a href="/reports/revenue?<%= periodQuery %>">kỳ đang xem</a>
+      · <a href="/reports/top-items">top món bán chạy</a>
+      · <a href="/reports/low-stock">tồn kho thấp</a>
+    </div>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<%
+  const _flash = (typeof flash !== 'undefined' && flash) ? flash : {};
+  const _hasFlash = Boolean(_flash.success || _flash.error);
+%>
+<% if (_hasFlash) { %>
+  <div class="flash-stack">
+    <% if (_flash.success) { %>
+      <div class="alert alert-success" role="status" data-flash>
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <div class="alert-body"><%= _flash.success %></div>
+        <button type="button" class="alert-close" aria-label="Đóng thông báo">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    <% } %>
+    <% if (_flash.error) { %>
+      <div class="alert alert-danger" role="alert" data-flash>
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert-body"><%= _flash.error %></div>
+        <button type="button" class="alert-close" aria-label="Đóng thông báo">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    <% } %>
+  </div>
+<% } %>

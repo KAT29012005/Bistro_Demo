@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <%
+    const inProgress = orders.filter(o => !o.AllServed);
+    const servedNotPaid = orders.filter(o => o.AllServed);
+  %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Tổng quan · Thu ngân</span>
+        <h1 class="page-title">Ca thu ngân</h1>
+        <p class="page-subtitle">
+          Xin chào <strong><%= currentUser.fullName %></strong> — tạo đơn kèm ghi chú món, theo dõi bàn/khu vực và thu tiền.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/orders/create" class="btn btn-primary">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Tình hình ca">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Đơn đang phục vụ</span>
+          <div class="kpi-value"><%= inProgress.length %></div>
+          <div class="kpi-meta">Chưa bê đủ món</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-utensils"></i></span>
+      </article>
+
+      <article class="kpi kpi--brand">
+        <div class="kpi-body">
+          <span class="kpi-label">Chờ thanh toán</span>
+          <div class="kpi-value"><%= servedNotPaid.length %></div>
+          <div class="kpi-meta">Đã bê đủ món</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></span>
+      </article>
+
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Đã thu trong ca</span>
+          <div class="kpi-value"><%= formatVND(myToday.TotalCollected) %></div>
+          <div class="kpi-meta"><%= myToday.InvoiceCount %> hoá đơn · TM <%= formatVND(myToday.CashCollected) %> · CK <%= formatVND(myToday.TransferCollected) %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-cash-register"></i></span>
+      </article>
+
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Nguyên liệu cần chú ý</span>
+          <div class="kpi-value"><%= lowStock.length %></div>
+          <div class="kpi-meta"><%= stockTotals.critical %> nguy hiểm · <%= stockTotals.warning %> cảnh báo</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Đơn chờ thanh toán</h2>
+        <span class="panel-note">Món đã bê đủ — thu tiền và xuất hoá đơn</span>
+      </div>
+
+      <% if (servedNotPaid.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-mug-saucer"></i></span>
+          <span class="empty-title">Chưa có đơn nào chờ thanh toán</span>
+          <span class="empty-text">Khi phục vụ bê đủ món, đơn sẽ xuất hiện ở đây để thu ngân thu tiền.</span>
+        </div>
+      <% } else { %>
+        <div class="table-wrap is-plain">
+          <table class="data-table">
+            <caption class="visually-hidden">Danh sách đơn chờ thanh toán</caption>
+            <thead>
+              <tr>
+                <th scope="col">Đơn</th>
+                <th scope="col">Bàn / Khu vực</th>
+                <th scope="col">Loại</th>
+                <th scope="col" class="num">Số món</th>
+                <th scope="col" class="num">Tạm tính</th>
+                <th scope="col" class="col-actions">Thanh toán</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% servedNotPaid.forEach(o => { %>
+                <tr>
+                  <td>
+                    <a href="/orders/<%= o.OrderID %>"><code>#<%= o.OrderID %></code></a>
+                    <div class="muted"><%= formatElapsed(o.ElapsedMinutes) %> trước</div>
+                  </td>
+                  <td class="row-strong">
+                    <%= o.TableNumber %>
+                    <div class="muted"><%= o.ZoneName %></div>
+                  </td>
+                  <td>
+                    <span class="pill <%= o.OrderType === 'Takeaway' ? 'pill--warning' : 'pill--info' %>">
+                      <%= orderTypeLabel(o.OrderType) %>
+                    </span>
+                  </td>
+                  <td class="num"><%= o.TotalLines %></td>
+                  <td class="num strong"><%= formatVND(o.TotalAmount) %></td>
+                  <td class="col-actions">
+                    <form method="POST" action="/orders/<%= o.OrderID %>/checkout" class="checkout-form"
+                          data-confirm="Xác nhận thanh toán cho đơn #<%= o.OrderID %>?">
+                      <select name="PaymentMethod" class="form-select form-select-sm" aria-label="Phương thức thanh toán đơn #<%= o.OrderID %>">
+                        <% paymentMethods.forEach(m => { %>
+                          <option value="<%= m %>"><%= paymentLabels[m] || m %></option>
+                        <% }) %>
+                      </select>
+                      <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> Thu tiền
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Chờ khách chuyển khoản</h2>
+        <span class="panel-note">Đã xuất bill kèm QR — chỉ hoàn tất khi bấm xác nhận</span>
+      </div>
+
+      <% if (unpaidInvoices.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-building-columns"></i></span>
+          <span class="empty-title">Không có hoá đơn chờ chuyển khoản</span>
+          <span class="empty-text">Hoá đơn chuyển khoản sẽ nằm ở đây cho tới khi khách chuyển tiền.</span>
+        </div>
+      <% } else { %>
+        <div class="table-wrap is-plain">
+          <table class="data-table">
+            <caption class="visually-hidden">Hoá đơn chờ chuyển khoản</caption>
+            <thead>
+              <tr>
+                <th scope="col">Hoá đơn</th>
+                <th scope="col">Bàn / Khu vực</th>
+                <th scope="col" class="num">Số tiền</th>
+                <th scope="col">Chờ</th>
+                <th scope="col" class="col-actions">Xác nhận</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% unpaidInvoices.forEach(inv => { %>
+                <tr class="is-warning">
+                  <td>
+                    <a href="/orders/<%= inv.OrderID %>/invoice"><code><%= inv.InvoiceNumber %></code></a>
+                    <div class="muted"><%= formatDate(inv.InvoiceDate) %></div>
+                  </td>
+                  <td class="row-strong">
+                    <%= inv.TableNumber %>
+                    <div class="muted"><%= inv.ZoneName %></div>
+                  </td>
+                  <td class="num strong"><%= formatVND(inv.FinalAmount) %></td>
+                  <td class="muted nowrap"><%= formatElapsed(inv.WaitingMinutes) %></td>
+                  <td class="col-actions">
+                    <form method="POST" action="/orders/<%= inv.OrderID %>/confirm-payment"
+                          data-confirm="Xác nhận đã nhận <%= formatVND(inv.FinalAmount) %> cho hoá đơn <%= inv.InvoiceNumber %>?">
+                      <button type="submit" class="btn btn-xs btn-primary">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i> Đã nhận tiền
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-kitchen-set" aria-hidden="true"></i> Đơn đang phục vụ</h2>
+        <span class="panel-note">Bàn, khu vực, loại đơn và tiến độ món</span>
+      </div>
+
+      <% if (inProgress.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+          <span class="empty-title">Không có đơn đang phục vụ</span>
+          <span class="empty-text">Tạo đơn mới để bắt đầu ghi nhận món và chuyển xuống bếp.</span>
+          <a href="/orders/create" class="btn btn-primary btn-sm" style="margin-top: 12px;">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+          </a>
+        </div>
+      <% } else { %>
+        <div class="table-wrap is-plain">
+          <table class="data-table">
+            <caption class="visually-hidden">Đơn đang phục vụ</caption>
+            <thead>
+              <tr>
+                <th scope="col">Đơn</th>
+                <th scope="col">Bàn / Khu vực</th>
+                <th scope="col">Loại</th>
+                <th scope="col">Tiến độ món</th>
+                <th scope="col">Chờ</th>
+                <th scope="col" class="num">Tạm tính</th>
+                <th scope="col" class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% inProgress.forEach(o => { %>
+                <tr>
+                  <td><a href="/orders/<%= o.OrderID %>"><code>#<%= o.OrderID %></code></a></td>
+                  <td class="row-strong">
+                    <%= o.TableNumber %>
+                    <div class="muted"><%= o.ZoneName %></div>
+                  </td>
+                  <td>
+                    <span class="pill <%= o.OrderType === 'Takeaway' ? 'pill--warning' : 'pill--info' %>">
+                      <%= orderTypeLabel(o.OrderType) %>
+                    </span>
+                  </td>
+                  <td>
+                    <div class="progress-line">
+                      <span class="progressbar"><span style="width: <%= o.ProgressPercent %>%"></span></span>
+                      <span class="progress-text"><%= o.ServedLines %>/<%= o.TotalLines %> đã bê</span>
+                    </div>
+                    <div class="status-dots">
+                      <% if (o.PendingLines) { %><span class="pill pill--warning"><%= o.PendingLines %> chờ</span><% } %>
+                      <% if (o.CookingLines) { %><span class="pill pill--info"><%= o.CookingLines %> nấu</span><% } %>
+                      <% if (o.ReadyLines) { %><span class="pill pill--brand"><%= o.ReadyLines %> xong</span><% } %>
+                    </div>
+                  </td>
+                  <td class="muted nowrap"><%= formatElapsed(o.ElapsedMinutes) %></td>
+                  <td class="num strong"><%= formatVND(o.TotalAmount) %></td>
+                  <td class="col-actions">
+                    <a href="/orders/<%= o.OrderID %>" class="btn btn-icon" title="Xem chi tiết" aria-label="Xem đơn #<%= o.OrderID %>">
+                      <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Nguyên liệu trong kho</h2>
+        <a class="panel-note" href="/stock">Xem toàn bộ kho →</a>
+      </div>
+
+      <% if (lowStock.length === 0) { %>
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+          <span class="empty-title">Tồn kho an toàn</span>
+          <span class="empty-text">Không có nguyên liệu nào dưới ngưỡng cảnh báo.</span>
+        </div>
+      <% } else { %>
+        <div class="table-wrap is-plain">
+          <table class="data-table is-compact">
+            <thead>
+              <tr>
+                <th scope="col">Nguyên liệu</th>
+                <th scope="col">Nhà cung cấp</th>
+                <th scope="col" class="num">Còn lại</th>
+                <th scope="col" class="num">Tối thiểu</th>
+                <th scope="col">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% lowStock.forEach(i => { %>
+                <tr class="<%= i.StockStatus === 'CRITICAL' ? 'is-critical' : 'is-warning' %>">
+                  <td class="row-strong"><%= i.IngredientName %></td>
+                  <td class="muted"><%= i.SupplierName %></td>
+                  <td class="num"><%= i.StockQuantity %> <span class="muted"><%= i.Unit %></span></td>
+                  <td class="num muted"><%= i.MinStockLevel %></td>
+                  <td>
+                    <% if (i.StockStatus === 'CRITICAL') { %>
+                      <span class="pill pill--danger pill--dot">Nguy hiểm</span>
+                    <% } else { %>
+                      <span class="pill pill--warning pill--dot">Cảnh báo</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

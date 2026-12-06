@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Thực đơn · Chi tiết món</span>
+        <h1 class="page-title">
+          <%= item.ItemName %>
+          <code class="fs-6"><%= item.ItemCode %></code>
+        </h1>
+        <p class="page-subtitle">
+          Thông tin món, thống kê bán hàng và công thức nguyên liệu (BOM) lấy từ ba bảng
+          <code>MENU_ITEM</code>, <code>CATEGORY</code> và <code>INGREDIENT</code>.
+        </p>
+      </div>
+      <div class="page-actions">
+        <% if (currentUser.role === 'Manager' || currentUser.role === 'Admin') { %>
+        <a href="/menu/<%= item.ItemID %>/edit" class="btn btn-primary">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i> Chỉnh sửa
+        </a>
+        <% } %>
+        <a href="/menu" class="btn btn-ghost">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <div class="grid-2">
+      <div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Thông tin món</h2>
+            <% if (item.Status === 'Available') { %>
+              <span class="pill pill--success pill--dot">Có sẵn</span>
+            <% } else { %>
+              <span class="pill pill--warning pill--dot">Hết hàng</span>
+            <% } %>
+          </div>
+          <div class="panel-body">
+            <table class="kv">
+              <tbody>
+                <tr><th scope="row">Mã món</th><td><code><%= item.ItemCode %></code></td></tr>
+                <tr><th scope="row">Danh mục</th><td><span class="pill"><%= item.CategoryName %></span></td></tr>
+                <tr><th scope="row">Giá bán</th><td class="money fs-5"><%= formatVND(item.Price) %></td></tr>
+                <tr><th scope="row">Giá vốn</th><td class="muted"><%= formatVND(item.Cost) %></td></tr>
+                <tr>
+                  <th scope="row">Lợi nhuận gộp</th>
+                  <td>
+                    <span class="strong"><%= formatVND(item.Price - item.Cost) %></span>
+                    <span class="muted">
+                      (<%= item.Price > 0 ? ((item.Price - item.Cost) / item.Price * 100).toFixed(1) : '0' %>%)
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Ghi chú</th>
+                  <td class="is-left">
+                    <% if (item.Note) { %>
+                      <%= item.Note %>
+                    <% } else { %>
+                      <span class="muted">—</span>
+                    <% } %>
+                  </td>
+                </tr>
+                <tr><th scope="row">Ngày tạo</th><td><%= formatDate(item.CreatedAt) %></td></tr>
+              </tbody>
+            </table>
+
+            <% if (item.Tags && item.Tags.length) { %>
+              <div class="divider"></div>
+              <div class="stack-4" style="flex-direction: row; flex-wrap: wrap;">
+                <% item.Tags.forEach(t => { %>
+                  <span class="pill pill--brand"><%= t %></span>
+                <% }) %>
+              </div>
+            <% } %>
+
+            <% if (item.Description) { %>
+              <div class="divider"></div>
+              <p class="muted mb-0"><%= item.Description %></p>
+            <% } %>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Thống kê bán hàng</h2>
+          </div>
+          <div class="panel-body">
+            <table class="kv">
+              <tbody>
+                <tr>
+                  <th scope="row">Số lần được đặt</th>
+                  <td class="strong"><%= item.Stats.TimesOrdered %></td>
+                </tr>
+                <tr>
+                  <th scope="row">Tổng số lượng bán</th>
+                  <td class="strong"><%= item.Stats.TotalQuantitySold %></td>
+                </tr>
+                <tr>
+                  <th scope="row">Doanh thu mang lại</th>
+                  <td class="money"><%= formatVND(item.Stats.TotalRevenue) %></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title"><i class="fa-solid fa-leaf" aria-hidden="true"></i> Nguyên liệu cần thiết (BOM)</h2>
+          <span class="panel-note"><%= item.Ingredients.length %> nguyên liệu</span>
+        </div>
+
+        <% if (item.Ingredients.length === 0) { %>
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>
+            <span class="empty-title">Chưa có công thức</span>
+            <span class="empty-text">Món này chưa được khai báo nguyên liệu trong bảng <code>REQUIRES_INGREDIENT</code>.</span>
+          </div>
+        <% } else { %>
+          <div class="table-wrap is-plain">
+            <table class="data-table is-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Nguyên liệu</th>
+                  <th scope="col" class="num">SL cần</th>
+                  <th scope="col">Đơn vị</th>
+                  <th scope="col" class="num">Tồn kho</th>
+                  <th scope="col" class="num">Tối thiểu</th>
+                  <th scope="col">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% item.Ingredients.forEach(ing => { %>
+                  <tr>
+                    <td class="row-strong"><%= ing.IngredientName %></td>
+                    <td class="num"><%= ing.QuantityRequired %></td>
+                    <td class="muted"><%= ing.Unit %></td>
+                    <td class="num"><%= ing.StockQuantity %></td>
+                    <td class="num muted"><%= ing.MinStockLevel %></td>
+                    <td>
+                      <% if (ing.StockQuantity < ing.MinStockLevel) { %>
+                        <span class="pill pill--danger pill--dot">Sắp hết</span>
+                      <% } else { %>
+                        <span class="pill pill--success pill--dot">Đủ</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </div>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

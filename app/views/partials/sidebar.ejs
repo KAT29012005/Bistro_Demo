@@ -1,0 +1,125 @@
+<%
+  const _p = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '';
+  const _is = (pattern) => new RegExp(pattern).test(_p);
+  const _role = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.role : '';
+  const _isManager = _role === 'Manager' || _role === 'Admin';
+  const _isCashier = _role === 'Cashier';
+  const _isWaiter = _role === 'Waiter';
+  const _isKitchen = _role === 'Kitchen';
+
+  const _dashLabel = _isManager ? 'Bảng điều khiển'
+    : (_isCashier ? 'Ca thu ngân' : (_isKitchen ? 'Phiếu bếp' : 'Bảng phục vụ'));
+  const _dashIcon = _isManager ? 'fa-gauge-high'
+    : (_isCashier ? 'fa-cash-register' : (_isKitchen ? 'fa-fire-burner' : 'fa-bell-concierge'));
+  const _dashNote = _isManager ? 'Doanh thu · nhân sự · kho'
+    : (_isCashier ? 'Đơn · thanh toán · tồn kho'
+      : (_isKitchen ? 'Nhận đơn · xác nhận món' : 'Bàn · món · trạng thái bếp'));
+%>
+<aside class="app-sidebar" id="sidebarMenu" aria-label="Điều hướng chính">
+  <nav class="side-nav">
+    <p class="side-label">Tổng quan</p>
+    <a class="side-link <%= _is('^/(dashboard)?$') ? 'is-active' : '' %>" href="/dashboard"
+       <%= _is('^/(dashboard)?$') ? 'aria-current="page"' : '' %>>
+      <i class="fa-solid <%= _dashIcon %>" aria-hidden="true"></i>
+      <span><%= _dashLabel %><span class="side-hint"><%= _dashNote %></span></span>
+    </a>
+
+    <p class="side-label">Nghiệp vụ</p>
+    <a class="side-link <%= _is('^/tables') ? 'is-active' : '' %>" href="/tables"
+       <%= _is('^/tables') ? 'aria-current="page"' : '' %>>
+      <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+      <span>Sơ đồ bàn<span class="side-hint">Bàn trống · đang dùng · đặt trước</span></span>
+    </a>
+    <a class="side-link <%= _is('^/attendance') ? 'is-active' : '' %>" href="/attendance"
+       <%= _is('^/attendance') ? 'aria-current="page"' : '' %>>
+      <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+      <span>Chấm công<span class="side-hint">Lịch làm · giờ vào · giờ ra</span></span>
+    </a>
+    <% if (_isManager) { %>
+      <a class="side-link <%= _is('^/menu') ? 'is-active' : '' %>" href="/menu"
+         <%= _is('^/menu') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-bowl-food" aria-hidden="true"></i> Quản lý món
+      </a>
+      <a class="side-link <%= _is('^/recipes') ? 'is-active' : '' %>" href="/recipes"
+         <%= _is('^/recipes') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-mortar-pestle" aria-hidden="true"></i> Công thức món
+      </a>
+    <% } %>
+    <% if (_isCashier) { %>
+      <a class="side-link <%= _is('^/orders/create') ? 'is-active' : '' %>" href="/orders/create"
+         <%= _is('^/orders/create') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo đơn mới
+      </a>
+    <% } %>
+    <a class="side-link <%= _is('^/orders(/(?!create).*)?$') ? 'is-active' : '' %>" href="/orders"
+       <%= _is('^/orders(/(?!create).*)?$') ? 'aria-current="page"' : '' %>>
+      <i class="fa-solid fa-receipt" aria-hidden="true"></i> Đơn hàng
+    </a>
+    <% if (_isWaiter || _isKitchen) { %>
+      <a class="side-link <%= _is('^/menu') ? 'is-active' : '' %>" href="/menu"
+         <%= _is('^/menu') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i> Thực đơn
+      </a>
+    <% } %>
+
+    <% if (_isManager) { %>
+      <p class="side-label">Nhân sự</p>
+      <a class="side-link <%= _is('^/staff') ? 'is-active' : '' %>" href="/staff"
+         <%= _is('^/staff') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-users-gear" aria-hidden="true"></i> Danh sách nhân sự
+      </a>
+      <a class="side-link <%= _is('^/staff/attendance') ? 'is-active' : '' %>" href="/staff/attendance"
+         <%= _is('^/staff/attendance') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i> Bảng chấm công
+      </a>
+    <% } %>
+
+    <% if (_isManager || _isCashier) { %>
+      <p class="side-label">Kho hàng</p>
+      <a class="side-link <%= _is('^/stock') ? 'is-active' : '' %>" href="/stock"
+         <%= _is('^/stock') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>
+        <%= _isManager ? 'Kho & nhập hàng' : 'Tồn kho nguyên liệu' %>
+      </a>
+    <% } %>
+
+    <% if (_isManager) { %>
+      <p class="side-label">Báo cáo</p>
+      <a class="side-link <%= _is('^/reports(/|$)?') ? 'is-active' : '' %>" href="/reports"
+         <%= _is('^/reports(/|$)?') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Tổng quan báo cáo
+      </a>
+      <a class="side-link <%= _is('^/reports/revenue') ? 'is-active' : '' %>" href="/reports/revenue"
+         <%= _is('^/reports/revenue') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> Doanh thu ngày/tháng/năm
+      </a>
+      <a class="side-link <%= _is('^/reports/payments') ? 'is-active' : '' %>" href="/reports/payments"
+         <%= _is('^/reports/payments') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Tiền mặt &amp; chuyển khoản
+      </a>
+      <a class="side-link <%= _is('^/reports/top-items') ? 'is-active' : '' %>" href="/reports/top-items"
+         <%= _is('^/reports/top-items') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Top món bán chạy
+      </a>
+      <a class="side-link <%= _is('^/reports/low-stock') ? 'is-active' : '' %>" href="/reports/low-stock"
+         <%= _is('^/reports/low-stock') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Tồn kho thấp
+      </a>
+
+      <p class="side-label">Hệ thống</p>
+      <a class="side-link <%= _is('^/settings') ? 'is-active' : '' %>" href="/settings"
+         <%= _is('^/settings') ? 'aria-current="page"' : '' %>>
+        <i class="fa-solid fa-headset" aria-hidden="true"></i>
+        <span>Liên hệ &amp; cấu hình<span class="side-hint">Developer · thông tin quán</span></span>
+      </a>
+    <% } %>
+  </nav>
+
+  <div class="side-foot">
+    <div class="side-foot-title">Bistro 03 · Phiên bản 2.0</div>
+    <div class="side-foot-meta">
+      Hỗ trợ kỹ thuật:<br>
+      Nguyễn Minh Tuấn · Ngô Bùi Ngọc Hiếu
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <%
+      const statusMeta = {
+        Present: ['pill--success', 'Đã chấm công'],
+        Late: ['pill--warning', 'Đi muộn'],
+        Absent: ['pill--danger', 'Vắng'],
+        Leave: ['pill--info', 'Nghỉ phép'],
+        Upcoming: ['pill--brand', 'Sắp tới'],
+      };
+    %>
+
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Nhân sự · Quản lý</span>
+        <h1 class="page-title">Bảng chấm công nhân sự</h1>
+        <p class="page-subtitle">
+          Theo dõi số ngày đã đăng ký, số ngày đi làm, số ngày vắng, đi muộn và tổng giờ làm của từng nhân viên.
+          Chỉ quản lý mới xem được màn hình này.
+        </p>
+      </div>
+      <div class="page-actions">
+        <form method="GET" action="/staff/attendance" class="d-flex flex-wrap gap-2 align-items-end">
+          <div>
+            <label class="form-label" for="month">Tháng</label>
+            <input class="form-control form-control-sm" type="number" id="month" name="month" min="1" max="12" value="<%= month %>" style="width: 86px;">
+          </div>
+          <div>
+            <label class="form-label" for="year">Năm</label>
+            <input class="form-control form-control-sm" type="number" id="year" name="year" min="2020" max="2100" value="<%= year %>" style="width: 100px;">
+          </div>
+          <div>
+            <label class="form-label" for="employee">Nhân viên</label>
+            <select class="form-select form-select-sm" id="employee" name="employee" style="min-width: 190px;">
+              <option value="">Tất cả nhân viên</option>
+              <% staff.forEach(s => { %>
+                <option value="<%= s.EmployeeID %>" <%= String(employeeId) === String(s.EmployeeID) ? 'selected' : '' %>><%= s.FullName %></option>
+              <% }) %>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i> Lọc</button>
+        </form>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Tổng hợp chấm công tháng">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày đã đăng ký</span>
+          <div class="kpi-value"><%= totals.scheduled %></div>
+          <div class="kpi-meta">Tổng lịch của nhân sự đang làm</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+      </article>
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày đi làm</span>
+          <div class="kpi-value"><%= totals.attended %></div>
+          <div class="kpi-meta"><%= totals.hours %> giờ đã chấm công</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+      </article>
+      <article class="kpi kpi--danger">
+        <div class="kpi-body">
+          <span class="kpi-label">Ngày vắng</span>
+          <div class="kpi-value"><%= totals.absent %></div>
+          <div class="kpi-meta">Đã qua lịch nhưng không chấm công</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-user-slash"></i></span>
+      </article>
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Lượt đi muộn</span>
+          <div class="kpi-value"><%= totals.late %></div>
+          <div class="kpi-meta">Vào ca sau 15 phút</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i> Tổng hợp theo nhân viên</h2>
+        <span class="panel-note">Tháng <%= month %>/<%= year %></span>
+      </div>
+      <div class="table-wrap is-plain">
+        <table class="data-table">
+          <caption class="visually-hidden">Tổng hợp chấm công theo nhân viên</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nhân viên</th>
+              <th scope="col">Vai trò</th>
+              <th scope="col" class="num">Đã đăng ký</th>
+              <th scope="col" class="num">Đi làm</th>
+              <th scope="col" class="num">Vắng</th>
+              <th scope="col" class="num">Đi muộn</th>
+              <th scope="col" class="num">Giờ làm</th>
+              <th scope="col">Tỷ lệ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% teamSummary.forEach(s => { const pct = s.scheduledDays ? Math.round(s.attendedDays / s.scheduledDays * 100) : 0; %>
+              <tr>
+                <td>
+                  <span class="row-strong"><%= s.FullName %></span>
+                  <div class="muted"><code><%= s.EmployeeCode %></code></div>
+                </td>
+                <td><span class="pill pill--brand"><%= s.RoleLabel %></span></td>
+                <td class="num"><%= s.scheduledDays %> ngày</td>
+                <td class="num strong" style="color: var(--success);"><%= s.attendedDays %></td>
+                <td class="num" style="color: var(--danger);"><%= s.absentDays %></td>
+                <td class="num"><%= s.lateDays %></td>
+                <td class="num"><%= s.workedHours %> h</td>
+                <td style="min-width: 130px;">
+                  <div class="report-bar"><span style="width: <%= Math.min(100, pct) %>%"></span></div>
+                  <span class="muted" style="font-size: 11px;"><%= pct %>% lịch</span>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (teamSummary.length === 0) { %>
+              <tr><td colspan="8"><div class="empty"><span class="empty-text">Chưa có nhân sự đang làm.</span></div></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Chi tiết chấm công</h2>
+        <span class="panel-note"><%= dailyTotal %> lượt · hiển thị tối đa 300</span>
+      </div>
+      <div class="table-wrap is-plain">
+        <table class="data-table is-compact">
+          <caption class="visually-hidden">Chi tiết chấm công theo ngày</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ngày</th>
+              <th scope="col">Nhân viên</th>
+              <th scope="col">Ca</th>
+              <th scope="col">Giờ vào</th>
+              <th scope="col">Giờ ra</th>
+              <th scope="col" class="num">Giờ làm</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% daily.forEach(row => { const sm = statusMeta[row.DisplayStatus] || ['', row.DisplayStatus]; %>
+              <tr>
+                <td class="row-strong nowrap"><%= formatDateOnly(row.ShiftDate) %></td>
+                <td>
+                  <%= row.FullName %>
+                  <div class="muted"><%= row.RoleLabel %> · <code><%= row.EmployeeCode %></code></div>
+                </td>
+                <td class="nowrap"><%= row.ShiftLabel %><div class="muted" style="font-size: 11px;"><%= String(row.StartTime).slice(0,5) %>–<%= String(row.EndTime).slice(0,5) %></div></td>
+                <td class="muted nowrap"><%= row.CheckIn ? formatDate(row.CheckIn) : '—' %></td>
+                <td class="muted nowrap"><%= row.CheckOut ? formatDate(row.CheckOut) : '—' %></td>
+                <td class="num"><%= row.HoursWorked !== null && row.HoursWorked !== undefined ? row.HoursWorked + ' h' : '—' %></td>
+                <td><span class="pill <%= sm[0] %> pill--dot"><%= sm[1] %></span></td>
+                <td class="muted"><%= row.AttendanceNote || row.Note || '—' %></td>
+              </tr>
+            <% }) %>
+            <% if (daily.length === 0) { %>
+              <tr><td colspan="8"><div class="empty"><span class="empty-title">Chưa có dữ liệu chấm công</span><span class="empty-text">Nhân viên chưa đăng ký lịch hoặc chưa chấm công trong tháng này.</span></div></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

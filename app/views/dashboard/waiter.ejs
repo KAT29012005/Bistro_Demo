@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4A2C1A">
+  <title><%= title %> · Bistro 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link href="/css/upgrade.css" rel="stylesheet">
+  <link href="/css/upgrade-2.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/header') %>
+  <%- include('../partials/sidebar') %>
+
+  <main class="app-main" id="main-content">
+    <div class="page-head">
+      <div class="page-head-main">
+        <span class="page-eyebrow">Tổng quan · Phục vụ</span>
+        <h1 class="page-title">Bảng phục vụ</h1>
+        <p class="page-subtitle">
+          Xin chào <strong><%= currentUser.fullName %></strong> — món nào bếp đã báo xong, cần bê tới bàn nào,
+          khu vực nào và khách đã chờ bao lâu.
+        </p>
+      </div>
+      <div class="page-actions">
+        <a href="/dashboard?mine=<%= mineOnly ? '0' : '1' %>" class="btn btn-ghost">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i>
+          <%= mineOnly ? 'Xem tất cả đơn' : 'Chỉ đơn của tôi' %>
+        </a>
+      </div>
+    </div>
+
+    <%- include('../partials/flash') %>
+
+    <section class="kpi-grid" aria-label="Tình hình phục vụ">
+      <article class="kpi kpi--info">
+        <div class="kpi-body">
+          <span class="kpi-label">Bàn đang phục vụ</span>
+          <div class="kpi-value"><%= queue.tables %></div>
+          <div class="kpi-meta"><%= queue.orders %> đơn · <%= queue.takeaway %> đơn mang đi</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-chair"></i></span>
+      </article>
+
+      <article class="kpi kpi--brand">
+        <div class="kpi-body">
+          <span class="kpi-label">Món chờ bê ra</span>
+          <div class="kpi-value"><%= queue.ready %></div>
+          <div class="kpi-meta">Bếp đã báo xong</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-bell-concierge"></i></span>
+      </article>
+
+      <article class="kpi kpi--warning">
+        <div class="kpi-body">
+          <span class="kpi-label">Món chưa xong</span>
+          <div class="kpi-value"><%= queue.pending + queue.cooking %></div>
+          <div class="kpi-meta"><%= queue.pending %> chưa xác nhận · <%= queue.cooking %> đang nấu</div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-fire-burner"></i></span>
+      </article>
+
+      <article class="kpi kpi--success">
+        <div class="kpi-body">
+          <span class="kpi-label">Món đã bê ra</span>
+          <div class="kpi-value"><%= queue.served %></div>
+          <div class="kpi-meta">Còn thiếu <%= queue.missing %> món · chờ lâu nhất <%= formatElapsed(queue.waitingLongest) %></div>
+        </div>
+        <span class="kpi-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+      </article>
+    </section>
+
+    <div class="legend" aria-label="Chú thích trạng thái món">
+      <% Object.keys(kitchenStatusMeta).forEach(key => { const meta = kitchenStatusMeta[key]; %>
+        <span class="pill <%= meta.pill %> pill--dot">
+          <i class="fa-solid <%= meta.icon %>" aria-hidden="true"></i> <%= meta.label %>
+        </span>
+      <% }) %>
+      <span class="legend-note">Bếp xác nhận và báo xong; phục vụ bấm “Đã phục vụ” khi mang món tới bàn.</span>
+    </div>
+
+    <section class="panel" aria-label="Bàn đang chờ phục vụ">
+      <div class="panel-head">
+        <h2 class="panel-title"><i class="fa-solid fa-chair" aria-hidden="true"></i> Bàn đang chờ phục vụ</h2>
+        <a class="panel-note" href="/tables">Xem sơ đồ bàn →</a>
+      </div>
+      <div class="panel-body">
+        <% if (tableQueues.length === 0) { %>
+          <p class="muted" style="margin: 0;">Không còn bàn nào chờ món. Tất cả món đã được phục vụ.</p>
+        <% } else { %>
+          <div class="table-queue-grid">
+            <% tableQueues.forEach(q => { %>
+              <a class="table-queue" href="/tables#table-<%= q.TableID %>">
+                <span class="table-queue-name"><i class="fa-solid fa-chair" aria-hidden="true"></i> <%= q.TableNumber %></span>
+                <span class="table-queue-zone"><%= q.ZoneName %></span>
+                <span class="table-queue-count">
+                  <b><%= q.WaitingLines %></b> món đang chờ
+                  <% if (q.ReadyLines > 0) { %>· <%= q.ReadyLines %> sẵn sàng bê<% } %>
+                </span>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <% if (orders.length === 0) { %>
+      <div class="panel">
+        <div class="empty">
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-mug-saucer"></i></span>
+          <span class="empty-title">Chưa có đơn nào cần phục vụ</span>
+          <span class="empty-text">
+            <%= mineOnly ? 'Bạn chưa được gán đơn nào trong 24 giờ qua.' : 'Khi thu ngân tạo đơn, món sẽ xuất hiện ở đây kèm bàn và trạng thái bếp.' %>
+          </span>
+          <% if (mineOnly) { %>
+            <a href="/dashboard" class="btn btn-primary btn-sm" style="margin-top: 12px;">Xem tất cả đơn</a>
+          <% } %>
+        </div>
+      </div>
+    <% } else { %>
+      <section class="ticket-grid" aria-label="Các đơn đang phục vụ">
+        <% orders.forEach(o => { %>
+          <article class="ticket">
+            <header class="ticket-head">
+              <div class="ticket-head-main">
+                <div class="ticket-title">
+                  <span class="ticket-table"><i class="fa-solid fa-chair" aria-hidden="true"></i> <%= o.TableNumber %></span>
+                  <span class="muted">· <%= o.ZoneName %></span>
+                </div>
+                <div class="ticket-sub">
+                  Đơn <a href="/orders/<%= o.OrderID %>">#<%= o.OrderID %></a>
+                  · <%= formatDate(o.OrderDate) %>
+                  · <%= o.WaiterName %>
+                </div>
+              </div>
+              <div class="ticket-badges">
+                <span class="pill <%= o.OrderType === 'Takeaway' ? 'pill--warning' : 'pill--info' %>">
+                  <i class="fa-solid <%= o.OrderType === 'Takeaway' ? 'fa-bag-shopping' : 'fa-utensils' %>" aria-hidden="true"></i>
+                  <%= orderTypeLabel(o.OrderType) %>
+                </span>
+                <span class="pill <%= o.ElapsedMinutes >= 25 ? 'pill--danger' : (o.ElapsedMinutes >= 15 ? 'pill--warning' : '') %>">
+                  <i class="fa-regular fa-clock" aria-hidden="true"></i> <%= formatElapsed(o.ElapsedMinutes) %>
+                </span>
+              </div>
+            </header>
+
+            <div class="ticket-body">
+              <div class="progress-line">
+                <span class="progressbar"><span style="width: <%= o.ProgressPercent %>%"></span></span>
+                <span class="progress-text"><%= o.ServedLines %>/<%= o.TotalLines %> đã phục vụ</span>
+              </div>
+
+              <% if (o.Note) { %>
+                <p class="ticket-note"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i> <%= o.Note %></p>
+              <% } %>
+
+              <% const waitingLines = o.Lines.filter(l => l.KitchenStatus !== 'Served'); %>
+              <% if (waitingLines.length === 0) { %>
+                <p class="muted" style="margin: 0;">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  Đã phục vụ đủ <%= o.TotalLines %> món — chờ thu ngân thanh toán.
+                </p>
+              <% } %>
+              <ul class="ticket-lines">
+                <% waitingLines.forEach(line => {
+                     const meta = kitchenStatusMeta[line.KitchenStatus] || { label: line.KitchenStatus, pill: '', icon: 'fa-circle' };
+                     const action = lineActionFor('Waiter', line.KitchenStatus);
+                %>
+                  <li class="ticket-line">
+                    <div class="ticket-line-main">
+                      <div class="ticket-line-name">
+                        <span class="qty"><%= line.Quantity %>×</span> <%= line.ItemName %>
+                      </div>
+                      <div class="ticket-line-meta">
+                        <%= line.ItemCode %> · <%= line.CategoryName %> · <%= formatVND(line.SubTotal) %>
+                      </div>
+                      <% if (line.Note) { %>
+                        <div class="ticket-line-note">
+                          <i class="fa-solid fa-note-sticky" aria-hidden="true"></i> <%= line.Note %>
+                        </div>
+                      <% } %>
+                    </div>
+                    <div class="ticket-line-side">
+                      <span class="pill <%= meta.pill %> pill--dot">
+                        <i class="fa-solid <%= meta.icon %>" aria-hidden="true"></i> <%= meta.label %>
+                      </span>
+                      <% if (action) { %>
+                        <form method="POST" action="/orders/<%= o.OrderID %>/lines/<%= line.LineNo %>/status">
+                          <input type="hidden" name="status" value="<%= action.next %>">
+                          <input type="hidden" name="returnTo" value="/dashboard<%= mineOnly ? '?mine=1' : '' %>">
+                          <button type="submit" class="btn btn-xs btn-primary">
+                            <i class="fa-solid <%= action.icon %>" aria-hidden="true"></i> <%= action.label %>
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <span class="muted" style="font-size: 12px;">Bếp đang xử lý</span>
+                      <% } %>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+
+            <footer class="ticket-foot">
+              <span>
+                <% if (o.MissingLines > 0) { %>
+                  Còn thiếu <strong><%= o.MissingLines %></strong> món
+                <% } else { %>
+                  <span class="pill pill--success pill--dot">Đã bê đủ món</span>
+                <% } %>
+              </span>
+              <a href="/orders/<%= o.OrderID %>" class="btn btn-xs btn-ghost">Mở đơn</a>
+            </footer>
+          </article>
+        <% }) %>
+      </section>
+    <% } %>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>
