@@ -1,5 +1,8 @@
 -- =====================================================================
 -- run_all.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- SCRIPT CHẠY TOÀN BỘ TỪ ĐẦU ĐẾN CUỐI — ĐÁP ỨNG YÊU CẦU 4.2 (1 file SQL chạy được)
 -- Cách chạy:

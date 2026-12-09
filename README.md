@@ -32,7 +32,10 @@ Mở Terminal/CMD tại thư mục gốc `demoDatabase2/` và chạy lệnh sau 
 & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p --default-character-set=utf8mb4
 SET NAMES utf8mb4;
 source run_all.sql;
+<<<<<<< HEAD
 exit;
+=======
+>>>>>>> 33ce4dfc2aaf04fafdacaa11d44c8328a8c562a3
 ```
 
 Lệnh này sẽ tự động tạo database `restaurant_cafe_db` gồm **24 bảng**, **11 triggers**, **318 dòng dữ liệu mẫu**, **4 functions**, **6 stored procedures**, **8 views**, đồng thời tạo user `sManager` (`Bistro@2026`) có toàn quyền trên database.
@@ -46,7 +49,11 @@ mysql -u sManager -pBistro@2026 restaurant_cafe_db -e "SELECT COUNT(*) AS TotalM
 Di chuyển vào thư mục `app/`:
 
 ```bash
+<<<<<<< HEAD
 cd ..\app
+=======
+cd app
+>>>>>>> 33ce4dfc2aaf04fafdacaa11d44c8328a8c562a3
 npm install
 ```
 

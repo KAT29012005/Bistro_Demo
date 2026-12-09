@@ -1,5 +1,9 @@
 -- =====================================================================
 -- 01_create_database.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
+--
 -- PHẦN 1.1: TẠO BẢNG (DDL) — ĐÁP ỨNG YÊU CẦU 4.1 (2 điểm)
 --   ✓ Khóa chính tự tăng (AUTO_INCREMENT)        — EMPLOYEE, USER_ACCOUNT, WORK_SHIFT, ...
 --   ✓ Khóa chính có tiền tố + tự tăng (EMP001)    — sinhbởi trigger trg_employee_before_insert

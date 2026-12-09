@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 04_create_user_smanager.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- PHẦN 3.2: TẠO NGƯỜI DÙNG sManager — ĐÁP ỨNG YÊU CẦU 6.2 (0.5 điểm)
 --   ✓ Đăng nhập bằng tài khoản DBA (root) và tạo người dùng có tên 'sManager'

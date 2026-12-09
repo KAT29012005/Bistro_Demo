@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 07_views.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- BỔ TRỢ: VIEW CHO CÁC TRUY VẤN PHỨC TẠP (file hỗ trợ, không bắt buộc bởi đề bài)
 -- Views: 8 view cho các truy vấn thường dùng trong ứng dụng và báo cáo:

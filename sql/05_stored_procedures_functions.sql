@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 05_stored_procedures_functions.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- PHẦN 2.1: HÀM VÀ THỦ TỤC LƯU TRỮ — ĐÁP ỨNG YÊU CẦU 5.1 (2 điểm)
 --   ✓ Ít nhất 2 hàm (FUNCTION)      — có 4 hàm: fn_calculate_order_total, fn_get_employee_shift_count,

@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 03_insert_data.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- PHẦN 1.2: CHÈN DỮ LIỆU MẪU — ĐÁP ỨNG YÊU CẦU 4.2 (1.5 điểm)
 --   ✓ Dữ liệu có ý nghĩa, mang tính thực tế (mô phỏng nhà hàng-café "Bistro 03")

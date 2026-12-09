@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 08_queries.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- BỔ TRỢ: CÁC TRUY VẤN MẪU ĐỂ DEMO (file hỗ trợ, không bắt buộc bởi đề bài)
 -- Tập hợp các câu truy vấn SELECT tiêu biểu minh hoạ cho ứng dụng:

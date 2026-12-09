@@ -1,5 +1,8 @@
 -- =====================================================================
 -- 06_triggers.sql
+-- BÀI TẬP LỚN 2 - HỆ CƠ SỞ DỮ LIỆU (CO2013) - HK261
+-- NHÓM 03: Tuấn (2353272) – Trưởng nhóm, Hiếu (2352325)
+-- GV: ThS. Nguyễn Minh Tâm
 --
 -- PHẦN 2.2: TRIGGER — ĐÁP ỨNG YÊU CẦU 5.2 (1 điểm)
 --   ✓ Viết ít nhất 2 trigger khi INSERT/UPDATE/DELETE — có 11 trigger
